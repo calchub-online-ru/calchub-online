@@ -1,0 +1,130 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор водного баланса — CalcHub</title>
+  <meta name="description" content="Сколько воды нужно пить в день">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>💧 Калькулятор водного баланса</h1>
+      <p class="calc-subtitle">Сколько воды нужно пить в день</p>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="weight">Вес тела (кг)</label>
+          <input type="number" id="weight" value="70" min="20" max="300" step="1" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="gender">Пол</label>
+          <select id="gender" onchange="calculate()">
+            <option value="male" selected>Мужской (35 мл/кг)</option>
+            <option value="female">Женский (31 мл/кг)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="activityMinutes">Тренировки / активность (мин/день)</label>
+          <input type="number" id="activityMinutes" value="30" min="0" max="360" step="5" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="climate">Климат / температура</label>
+          <select id="climate" onchange="calculate()">
+            <option value="normal" selected>Умеренный</option>
+            <option value="warm">Жаркий или сухой (+400 мл)</option>
+          </select>
+        </div>
+      </div>
+      <div class="result-block">
+        <div class="result-label">Рекомендуемая норма воды</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>Базовая потребность рассчитывается из массы тела: <code>35 мл × вес</code> для мужчин и <code>31 мл × вес</code> для женщин. За каждые 30 минут физической нагрузки добавляется <code>+350 мл</code>, а при жарком или сухом климате — ещё <code>+400 мл</code>.</p>
+    </div>
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Около 20% суточной жидкости организм получает с пищей (супы, овощи, фрукты), а оставшиеся 80% лучше восполнять чистой водой равномерно в течение дня.
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  function calculate() {
+    const weight = parseFloat(document.getElementById('weight').value) || 0;
+    const gender = document.getElementById('gender').value;
+    const activityMinutes = parseFloat(document.getElementById('activityMinutes').value) || 0;
+    const climate = document.getElementById('climate').value;
+
+    const resultEl = document.getElementById('result');
+    const extraEl = document.getElementById('result-extra');
+
+    if (weight <= 0) {
+      resultEl.textContent = '—';
+      extraEl.textContent = 'Введите вес больше нуля';
+      return;
+    }
+
+    const baseMl = weight * (gender === 'male' ? 35 : 31);
+    const activityMl = (Math.max(0, activityMinutes) / 30) * 350;
+    const climateMl = climate === 'warm' ? 400 : 0;
+    const totalMl = baseMl + activityMl + climateMl;
+    const liters = (totalMl / 1000).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const glasses = Math.round(totalMl / 250);
+
+    resultEl.textContent = `${liters} л/день`;
+    extraEl.textContent = `${Math.round(totalMl).toLocaleString('ru-RU')} мл · примерно ${glasses} стаканов по 250 мл`;
+  }
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' ' + extra : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+
+  calculate();
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/water-intake.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

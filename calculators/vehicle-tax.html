@@ -1,0 +1,202 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Транспортный налог — CalcHub</title>
+  <meta name="description" content="Расчёт транспортного налога по мощности">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>🚗 Транспортный налог</h1>
+      <p class="calc-subtitle">Расчёт транспортного налога по мощности</p>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="power">Мощность двигателя (л.с.)</label>
+          <input type="number" id="power" value="150" min="1" step="1" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="region">Регион регистрации (легковой авто)</label>
+          <select id="region" onchange="calculate()">
+            <option value="moscow" selected>Москва</option>
+            <option value="spb">Санкт-Петербург</option>
+            <option value="mo">Московская область</option>
+            <option value="tatarstan">Республика Татарстан</option>
+            <option value="krasnodar">Краснодарский край</option>
+            <option value="sverdlovsk">Свердловская область</option>
+            <option value="base">Базовая ставка (НК РФ)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="months">Месяцев владения в году</label>
+          <select id="months" onchange="calculate()">
+            <option value="1">1 месяц</option>
+            <option value="2">2 месяца</option>
+            <option value="3">3 месяца</option>
+            <option value="4">4 месяца</option>
+            <option value="5">5 месяцев</option>
+            <option value="6">6 месяцев</option>
+            <option value="7">7 месяцев</option>
+            <option value="8">8 месяцев</option>
+            <option value="9">9 месяцев</option>
+            <option value="10">10 месяцев</option>
+            <option value="11">11 месяцев</option>
+            <option value="12" selected>12 месяцев (полный год)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="luxury">Повышающий коэффициент</label>
+          <select id="luxury" onchange="calculate()">
+            <option value="1" selected>Нет (обычный автомобиль)</option>
+            <option value="3">Коэффициент ×3 (авто от 10 млн ₽)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="result-block">
+        <div class="result-label">Результат</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>Сумма транспортного налога для легковых автомобилей определяется по формуле Налогового кодекса РФ: <code>Налог = Мощность (л.с.) × Ставка региона × (Месяцы владения / 12) × Коэффициент</code>. Ставка зависит от мощности двигателя (категории до 100, 100–150, 150–200, 200–250 и свыше 250 л.с.) и региона постановки автомобиля на учёт.</p>
+    </div>
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Срок уплаты транспортного налога физическими лицами — до 1 декабря года, следующего за отчётным. При покупке автомобиля после 15-го числа месяц не учитывается в расчёте.
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  const regionRates = {
+    moscow: (hp) => {
+      if (hp <= 100) return 12;
+      if (hp <= 125) return 25;
+      if (hp <= 150) return 35;
+      if (hp <= 175) return 45;
+      if (hp <= 200) return 50;
+      if (hp <= 225) return 65;
+      if (hp <= 250) return 75;
+      return 150;
+    },
+    spb: (hp) => {
+      if (hp <= 100) return 24;
+      if (hp <= 150) return 35;
+      if (hp <= 200) return 50;
+      if (hp <= 250) return 75;
+      return 150;
+    },
+    mo: (hp) => {
+      if (hp <= 100) return 10;
+      if (hp <= 150) return 34;
+      if (hp <= 200) return 49;
+      if (hp <= 250) return 75;
+      return 150;
+    },
+    tatarstan: (hp) => {
+      if (hp <= 100) return 25;
+      if (hp <= 150) return 35;
+      if (hp <= 200) return 50;
+      if (hp <= 250) return 75;
+      return 150;
+    },
+    krasnodar: (hp) => {
+      if (hp <= 100) return 12;
+      if (hp <= 150) return 25;
+      if (hp <= 200) return 50;
+      if (hp <= 250) return 75;
+      return 150;
+    },
+    sverdlovsk: (hp) => {
+      if (hp <= 100) return 9.4;
+      if (hp <= 150) return 23.5;
+      if (hp <= 200) return 32.7;
+      if (hp <= 250) return 49.6;
+      return 99.2;
+    },
+    base: (hp) => {
+      if (hp <= 100) return 2.5;
+      if (hp <= 150) return 3.5;
+      if (hp <= 200) return 5;
+      if (hp <= 250) return 7.5;
+      return 15;
+    }
+  };
+
+  function calculate() {
+    const hp = parseFloat(document.getElementById('power').value) || 0;
+    const region = document.getElementById('region').value;
+    const months = parseInt(document.getElementById('months').value, 10) || 12;
+    const luxury = parseFloat(document.getElementById('luxury').value) || 1;
+
+    if (hp <= 0) {
+      document.getElementById('result').textContent = '—';
+      document.getElementById('result-extra').textContent = 'Введите мощность двигателя в л.с.';
+      return;
+    }
+
+    const rate = regionRates[region](hp);
+    const tax = Math.round(hp * rate * (months / 12) * luxury);
+
+    document.getElementById('result').textContent =
+      `${tax.toLocaleString('ru-RU')} ₽`;
+
+    document.getElementById('result-extra').textContent =
+      `Ставка: ${rate.toLocaleString('ru-RU')} ₽/л.с. · Период: ${months}/12 мес.${luxury > 1 ? ` · Повышающий коэфф.: ×${luxury}` : ''}`;
+  }
+
+  calculate();
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' (' + extra + ')' : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/vehicle-tax.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

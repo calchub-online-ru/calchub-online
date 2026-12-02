@@ -1,0 +1,160 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор сна — CalcHub</title>
+  <meta name="description" content="Оптимальное время засыпания и пробуждения по циклам сна">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>😴 Калькулятор сна</h1>
+      <p class="calc-subtitle">Оптимальное время засыпания и пробуждения по циклам сна</p>
+
+      <div class="form-group">
+        <label for="mode">Режим расчёта</label>
+        <select id="mode" onchange="updateLabel(); calculate();">
+          <option value="wake" selected>Я хочу проснуться в…</option>
+          <option value="sleep">Я ложусь спать в…</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="time" id="time-label">Время пробуждения</label>
+          <input type="time" id="time" value="07:00" oninput="calculate()" onchange="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="fall-asleep">Время на засыпание (мин)</label>
+          <input type="number" id="fall-asleep" value="15" min="0" max="120" step="1" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="text-center mb-md">
+        <button type="button" class="btn btn-secondary" onclick="sleepNow()">🌙 Ложусь прямо сейчас</button>
+      </div>
+
+      <div class="result-block">
+        <div class="result-label" id="result-label">Лучшее время лечь спать</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>
+        Один полный цикл сна взрослого человека длится в среднем <code>90 минут</code> (включая фазы медленного и быстрого сна). Пробуждение на границе между циклами переносится гораздо легче, чем в середине глубокой фазы. Расчёт учитывает от 3 до 6 полных циклов (<code>4,5 – 9 часов</code>) плюс время на засыпание (по умолчанию <code>15 минут</code>).
+      </p>
+    </div>
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Взрослому человеку оптимально спать <b>5–6 циклов</b> (7,5–9 часов). За час до сна приглушите свет, проветрите комнату до 18–20 °C и отложите смартфон для быстрой выработки мелатонина.
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  const CYCLE_MIN = 90;
+
+  function pad(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function formatMinutes(totalMin) {
+    const m = ((totalMin % 1440) + 1440) % 1440;
+    const hh = Math.floor(m / 60);
+    const mm = m % 60;
+    return `${pad(hh)}:${pad(mm)}`;
+  }
+
+  function updateLabel() {
+    const mode = document.getElementById('mode').value;
+    if (mode === 'wake') {
+      document.getElementById('time-label').textContent = 'Время пробуждения';
+      document.getElementById('result-label').textContent = 'Лучшее время лечь спать';
+    } else {
+      document.getElementById('time-label').textContent = 'Время отхода ко сну';
+      document.getElementById('result-label').textContent = 'Лучшее время проснуться';
+    }
+  }
+
+  function sleepNow() {
+    const now = new Date();
+    document.getElementById('mode').value = 'sleep';
+    document.getElementById('time').value = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    updateLabel();
+    calculate();
+  }
+
+  function calculate() {
+    const mode = document.getElementById('mode').value;
+    const timeStr = document.getElementById('time').value || '07:00';
+    const [hh, mm] = timeStr.split(':').map((x) => parseInt(x, 10) || 0);
+    const baseMin = hh * 60 + mm;
+    const fallAsleep = Math.max(0, parseInt(document.getElementById('fall-asleep').value, 10) || 0);
+
+    const cycles = mode === 'wake' ? [6, 5, 4, 3] : [5, 6, 4, 3];
+    const items = cycles.map((c) => {
+      const sleepMin = c * CYCLE_MIN;
+      const target = mode === 'wake' ? baseMin - fallAsleep - sleepMin : baseMin + fallAsleep + sleepMin;
+      const hrs = (sleepMin / 60).toLocaleString('ru-RU', { maximumFractionDigits: 1 });
+      return { c, hrs, time: formatMinutes(target) };
+    });
+
+    const best5 = items.find((i) => i.c === 5);
+    const best6 = items.find((i) => i.c === 6);
+    document.getElementById('result').textContent = `${best6.time} или ${best5.time}`;
+
+    const list = items.map((i) => `${i.time} (${i.c} цикл. / ${i.hrs} ч)`).join(' · ');
+    document.getElementById('result-extra').textContent = `Все варианты: ${list}`;
+  }
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' ' + extra : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+
+  updateLabel();
+  calculate();
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/sleep.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

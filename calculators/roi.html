@@ -1,0 +1,148 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор ROI — CalcHub</title>
+  <meta name="description" content="Расчёт рентабельности инвестиций">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>🎯 Калькулятор ROI</h1>
+      <p class="calc-subtitle">Расчёт рентабельности инвестиций</p>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="invested">Сумма инвестиций (₽)</label>
+          <input type="number" id="invested" value="200000" min="0" step="5000" placeholder="200000" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="returned">Итоговый возврат / доход (₽)</label>
+          <input type="number" id="returned" value="280000" min="0" step="5000" placeholder="280000" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="costs">Дополнительные расходы (₽)</label>
+          <input type="number" id="costs" value="0" min="0" step="1000" placeholder="0" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="months">Срок проекта (месяцев)</label>
+          <input type="number" id="months" value="12" min="1" step="1" placeholder="12" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="result-block">
+        <div class="result-label">Рентабельность инвестиций (ROI)</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>
+        Коэффициент окупаемости инвестиций (Return on Investment) рассчитывается по формуле:
+        <code>ROI = ((Возврат - Общие затраты) / Общие затраты) × 100%</code>, где
+        <code>Общие затраты = Инвестиции + Доп. расходы</code>.
+        Дополнительно калькулятор вычисляет среднегодовую доходность (CAGR) с учётом длительности проекта в месяцах:
+        <code>((Возврат / Затраты)^(12 / Месяцы) - 1) × 100%</code>.
+      </p>
+    </div>
+
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Для сравнения эффективности бизнеса или маркетинговой кампании с пассивным доходом посчитайте доходность альтернативы в <a href="compound-interest.html">калькуляторе сложных процентов</a>.
+      </div>
+    </div>
+
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  function fmt(num) {
+    return num.toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  }
+
+  function calculate() {
+    const invested = Math.max(0, parseFloat(document.getElementById('invested').value) || 0);
+    const returned = Math.max(0, parseFloat(document.getElementById('returned').value) || 0);
+    const costs = Math.max(0, parseFloat(document.getElementById('costs').value) || 0);
+    const months = Math.max(0, parseFloat(document.getElementById('months').value) || 0);
+
+    const resultEl = document.getElementById('result');
+    const extraEl = document.getElementById('result-extra');
+
+    const totalCost = invested + costs;
+    if (totalCost <= 0) {
+      resultEl.textContent = '—';
+      extraEl.textContent = 'Укажите сумму инвестиций или расходов';
+      return;
+    }
+
+    const profit = returned - totalCost;
+    const roi = (profit / totalCost) * 100;
+    const sign = roi > 0 ? '+' : '';
+    const profitSign = profit > 0 ? '+' : '';
+
+    resultEl.textContent = sign + fmt(roi) + '%';
+
+    let extra = 'Чистая прибыль: ' + profitSign + fmt(profit) + ' ₽ | Затраты: ' + fmt(totalCost) + ' ₽';
+    if (months > 0 && returned > 0) {
+      const annualRoi = (Math.pow(returned / totalCost, 12 / months) - 1) * 100;
+      const annualSign = annualRoi > 0 ? '+' : '';
+      extra += ' | Годовая (CAGR): ' + annualSign + fmt(annualRoi) + '%';
+    } else if (months > 0 && returned === 0) {
+      extra += ' | Годовая (CAGR): −100%';
+    }
+    extraEl.textContent = extra;
+  }
+
+  calculate();
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' ' + extra : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/roi.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

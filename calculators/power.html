@@ -1,0 +1,165 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор степеней — CalcHub</title>
+  <meta name="description" content="Возведение числа в степень и извлечение корня">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>✖️ Калькулятор степеней</h1>
+      <p class="calc-subtitle">Возведение числа в степень и извлечение корня</p>
+
+      <div class="form-group">
+        <label for="mode">Операция</label>
+        <select id="mode" onchange="updateLabels(); calculate();">
+          <option value="pow">Возведение числа в степень (aⁿ)</option>
+          <option value="root">Извлечение корня степени n (ⁿ√a)</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="base" id="base-label">Основание (a)</label>
+          <input type="number" id="base" value="2" step="any" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="exp" id="exp-label">Показатель степени (n)</label>
+          <input type="number" id="exp" value="10" step="any" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="result-block">
+        <div class="result-label">Результат</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>
+        Возведение в степень <code>aⁿ</code> означает умножение основания <code>a</code> на себя <code>n</code> раз (для отрицательных и дробных степеней используется обобщённая формула <code>aⁿ = e^(n · ln(a))</code> при <code>a &gt; 0</code>).<br>
+        Извлечение корня степени <code>n</code> эквивалентно возведению в обратную степень: <code>ⁿ√a = a^(1/n)</code>.
+      </p>
+    </div>
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Полезно помнить: любое ненулевое число в нулевой степени равно <code>1</code>, а отрицательная степень <code>a⁻ⁿ</code> равна дроби <code>1 / aⁿ</code>.
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  function fmt(num) {
+    if (!Number.isFinite(num)) return num > 0 ? '∞' : num < 0 ? '−∞' : 'Не определено';
+    if (Math.abs(num) >= 1e12 || (num !== 0 && Math.abs(num) < 1e-6)) {
+      return num.toExponential(6).replace('.', ',');
+    }
+    return Number(num).toLocaleString('ru-RU', { maximumFractionDigits: 8 });
+  }
+
+  function updateLabels() {
+    const mode = document.getElementById('mode').value;
+    if (mode === 'pow') {
+      document.getElementById('base-label').textContent = 'Основание (a)';
+      document.getElementById('exp-label').textContent = 'Показатель степени (n)';
+    } else {
+      document.getElementById('base-label').textContent = 'Подкоренное число (a)';
+      document.getElementById('exp-label').textContent = 'Степень корня (n)';
+    }
+  }
+
+  function calculate() {
+    const mode = document.getElementById('mode').value;
+    const a = parseFloat(document.getElementById('base').value) || 0;
+    const n = parseFloat(document.getElementById('exp').value) || 0;
+    const resEl = document.getElementById('result');
+    const extraEl = document.getElementById('result-extra');
+
+    if (mode === 'pow') {
+      if (a === 0 && n < 0) {
+        resEl.textContent = 'Ошибка';
+        extraEl.textContent = 'Нельзя возводить 0 в отрицательную степень (деление на 0)';
+        return;
+      }
+      const res = Math.pow(a, n);
+      if (Number.isNaN(res)) {
+        resEl.textContent = 'Нет действит. значения';
+        extraEl.textContent = 'Отрицательное основание в дробной степени';
+        return;
+      }
+      resEl.textContent = fmt(res);
+      extraEl.textContent = `${fmt(a)} ^ ${fmt(n)} = ${fmt(res)} | a² = ${fmt(a * a)}, a³ = ${fmt(a * a * a)}`;
+    } else {
+      if (n === 0) {
+        resEl.textContent = 'Ошибка';
+        extraEl.textContent = 'Степень корня n не может быть равна 0';
+        return;
+      }
+      let res;
+      if (a < 0) {
+        if (Number.isInteger(n) && Math.abs(n % 2) === 1) {
+          res = -Math.pow(-a, 1 / n);
+        } else {
+          resEl.textContent = 'Нет действит. корня';
+          extraEl.textContent = 'Корень чётной или дробной степени из отрицательного числа не является действительным';
+          return;
+        }
+      } else {
+        res = Math.pow(a, 1 / n);
+      }
+      resEl.textContent = fmt(res);
+      extraEl.textContent = `${fmt(n)}√(${fmt(a)}) = ${fmt(res)} (эквивалентно степени ${fmt(1 / n)})`;
+    }
+  }
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' ' + extra : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+
+  updateLabels();
+  calculate();
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/power.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

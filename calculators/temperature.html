@@ -1,0 +1,152 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Конвертер температуры — CalcHub</title>
+  <meta name="description" content="Цельсий, Фаренгейт и Кельвин">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>🌡️ Конвертер температуры</h1>
+      <p class="calc-subtitle">Цельсий, Фаренгейт и Кельвин</p>
+
+      <div class="form-group">
+        <label for="val">Температура</label>
+        <input type="number" id="val" value="25" step="any" oninput="calculate()">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="fromUnit">Из шкалы</label>
+          <select id="fromUnit" onchange="calculate()">
+            <option value="C" selected>Цельсий (°C)</option>
+            <option value="F">Фаренгейт (°F)</option>
+            <option value="K">Кельвин (K)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="toUnit">В шкалу</label>
+          <select id="toUnit" onchange="calculate()">
+            <option value="C">Цельсий (°C)</option>
+            <option value="F" selected>Фаренгейт (°F)</option>
+            <option value="K">Кельвин (K)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="text-center">
+        <button type="button" class="btn btn-secondary" onclick="swapUnits()">⇄ Поменять местами</button>
+      </div>
+
+      <div class="result-block">
+        <div class="result-label">Результат</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>Пересчёт выполняется по точным термодинамическим формулам: <code>°F = °C × 9/5 + 32</code>, обратный перевод <code>°C = (°F − 32) × 5/9</code>, а шкала Кельвина сдвинута на абсолютный нуль: <code>K = °C + 273,15</code>.</p>
+    </div>
+
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Ориентиры: <code>0 °C = 32 °F</code> (замерзание воды), <code>36,6 °C = 97,88 °F</code> (нормальная температура тела), <code>100 °C = 212 °F</code> (кипение воды при 1 атм). Для работы с давлением газа или атмосферы используйте <a href="pressure.html">конвертер давления</a>.
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  const LABELS = { C: '°C', F: '°F', K: 'K' };
+
+  function formatNumber(num) {
+    if (!isFinite(num)) return '—';
+    if (Math.abs(num) === 0) return '0';
+    const clean = Number(num.toPrecision(10));
+    return clean.toLocaleString('ru-RU', { maximumFractionDigits: 4 });
+  }
+
+  function swapUnits() {
+    const from = document.getElementById('fromUnit');
+    const to = document.getElementById('toUnit');
+    const tmp = from.value;
+    from.value = to.value;
+    to.value = tmp;
+    calculate();
+  }
+
+  function calculate() {
+    const val = parseFloat(document.getElementById('val').value) || 0;
+    const from = document.getElementById('fromUnit').value;
+    const to = document.getElementById('toUnit').value;
+
+    let c;
+    if (from === 'C') c = val;
+    else if (from === 'F') c = (val - 32) * 5 / 9;
+    else c = val - 273.15;
+
+    const f = c * 9 / 5 + 32;
+    const k = c + 273.15;
+
+    const map = { C: c, F: f, K: k };
+    const out = map[to];
+
+    document.getElementById('result').textContent = `${formatNumber(out)} ${LABELS[to]}`;
+
+    let extra = `Цельсий: <strong>${formatNumber(c)} °C</strong> · Фаренгейт: <strong>${formatNumber(f)} °F</strong> · Кельвин: <strong>${formatNumber(k)} K</strong>`;
+    if (k < 0) {
+      extra += '<br>⚠️ Ниже абсолютного нуля (0 K / −273,15 °C)';
+    }
+    document.getElementById('result-extra').innerHTML = extra;
+  }
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' (' + extra + ')' : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+
+  calculate();
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/temperature.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

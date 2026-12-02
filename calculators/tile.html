@@ -1,0 +1,169 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор плитки — CalcHub</title>
+  <meta name="description" content="Расчёт количества плитки с учётом запаса">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>🔲 Калькулятор плитки</h1>
+      <p class="calc-subtitle">Расчёт количества плитки с учётом запаса</p>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="area-length">Длина поверхности (м)</label>
+          <input type="number" id="area-length" value="3.5" min="0" step="0.1" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="area-width">Ширина / высота (м)</label>
+          <input type="number" id="area-width" value="2.5" min="0" step="0.1" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="tile-length">Длина плитки (см)</label>
+          <input type="number" id="tile-length" value="30" min="0" step="0.5" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="tile-width">Ширина плитки (см)</label>
+          <input type="number" id="tile-width" value="30" min="0" step="0.5" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="joint">Ширина шва (мм)</label>
+          <input type="number" id="joint" value="2" min="0" step="0.5" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="reserve">Запас на подрезку</label>
+          <select id="reserve" onchange="calculate()">
+            <option value="5">5% (простая прямая укладка)</option>
+            <option value="10" selected>10% (стандартная укладка)</option>
+            <option value="15">15% (диагональная или сложная)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="per-pack">Штук в упаковке</label>
+          <input type="number" id="per-pack" value="11" min="1" step="1" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="result-block">
+        <div class="result-label">Результат</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>Сначала вычисляется площадь поверхности <code>S = L × W</code> и эффективная площадь одной плитки с учётом межплиточного шва: <code>S_пл = (l + ш) × (w + ш)</code>. Затем рассчитывается точное число штук и умножается на выбранный коэффициент запаса <code>(1 + %/100)</code> с округлением вверх до целой плитки.</p>
+    </div>
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Не забудьте сразу заложить в бюджет плиточный клей (в среднем 4–5 кг сухой смеси на 1 м²) и затирку для швов в тон плитки.
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  function pluralize(n, forms) {
+    const abs = Math.abs(n) % 100;
+    const n1 = abs % 10;
+    if (abs > 10 && abs < 20) return forms[2];
+    if (n1 > 1 && n1 < 5) return forms[1];
+    if (n1 === 1) return forms[0];
+    return forms[2];
+  }
+
+  function getNum(id) {
+    const v = parseFloat(document.getElementById(id).value);
+    return isNaN(v) || v < 0 ? 0 : v;
+  }
+
+  function calculate() {
+    const L = getNum('area-length');
+    const W = getNum('area-width');
+    const tileLcm = getNum('tile-length');
+    const tileWcm = getNum('tile-width');
+    const jointMm = getNum('joint');
+    const reservePct = parseFloat(document.getElementById('reserve').value) || 0;
+    const perPack = Math.max(1, parseInt(document.getElementById('per-pack').value, 10) || 1);
+
+    if (L <= 0 || W <= 0 || tileLcm <= 0 || tileWcm <= 0) {
+      document.getElementById('result').textContent = '—';
+      document.getElementById('result-extra').textContent = 'Введите положительные размеры поверхности и плитки';
+      return;
+    }
+
+    const surfaceArea = L * W;
+    const jointM = jointMm / 1000;
+    const tileLm = tileLcm / 100;
+    const tileWm = tileWcm / 100;
+
+    const effectiveTileArea = (tileLm + jointM) * (tileWm + jointM);
+    const pureTileArea = tileLm * tileWm;
+
+    const exactCount = Math.ceil(surfaceArea / effectiveTileArea);
+    const countWithReserve = Math.ceil((surfaceArea / effectiveTileArea) * (1 + reservePct / 100));
+    const packs = Math.ceil(countWithReserve / perPack);
+    const totalBoughtArea = countWithReserve * pureTileArea;
+
+    document.getElementById('result').textContent =
+      `${countWithReserve.toLocaleString('ru-RU')} шт. (${packs.toLocaleString('ru-RU')} ${pluralize(packs, ['упаковка', 'упаковки', 'упаковок'])})`;
+
+    document.getElementById('result-extra').textContent =
+      `Площадь укладки: ${surfaceArea.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} м² · Без запаса: ${exactCount} шт. · Площадь плитки: ${totalBoughtArea.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} м²`;
+  }
+
+  calculate();
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' (' + extra + ')' : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/tile.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

@@ -1,0 +1,202 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор НДФЛ — CalcHub</title>
+  <meta name="description" content="Расчёт налога на доходы физических лиц">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>📋 Калькулятор НДФЛ</h1>
+      <p class="calc-subtitle">Расчёт налога на доходы физических лиц</p>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="income">Сумма (₽)</label>
+          <input type="number" id="income" value="100000" min="0" step="1000" placeholder="100000" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="mode">Способ расчёта</label>
+          <select id="mode" onchange="calculate()">
+            <option value="gross" selected>Вычесть НДФЛ из начисленной суммы</option>
+            <option value="net">Вычислить НДФЛ из суммы «на руки»</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="rate">Ставка налога</label>
+        <select id="rate" onchange="calculate()">
+          <option value="13" selected>13% — базовая ставка (резиденты, до 2,4 млн ₽/год)</option>
+          <option value="15">15% — повышенная ставка</option>
+          <option value="18">18% — повышенная ставка</option>
+          <option value="20">20% — повышенная ставка</option>
+          <option value="22">22% — максимальная ставка</option>
+          <option value="30">30% — для нерезидентов РФ</option>
+          <option value="35">35% — выигрыши, призы и сверхдоходы</option>
+          <option value="progressive">Прогрессивная шкала РФ (годовой доход: 13%–22%)</option>
+        </select>
+      </div>
+
+      <div class="result-block">
+        <div class="result-label">Сумма НДФЛ к удержанию</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>
+        При фиксированной ставке налог с начисленной суммы рассчитывается как <code>НДФЛ = Доход × Ставка / 100</code>, а к выплате остаётся <code>Доход - НДФЛ</code>.
+        Если известна сумма «на руки», начисленный доход определяется как <code>На руки / (1 - Ставка / 100)</code>.
+        В режиме прогрессивной шкалы применяются ступени годового дохода: 13% до 2,4 млн ₽, 15% от 2,4 до 5 млн ₽, 18% от 5 до 20 млн ₽, 20% от 20 до 50 млн ₽ и 22% свыше 50 млн ₽ (повышенная ставка применяется только к сумме превышения порога).
+      </p>
+    </div>
+
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Нужно учесть районный коэффициент или стандартный налоговый вычет на детей? Используйте специализированный <a href="salary.html">калькулятор зарплаты</a>.
+      </div>
+    </div>
+
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  const BRACKETS = [
+    { limit: 2400000, rate: 0.13 },
+    { limit: 5000000, rate: 0.15 },
+    { limit: 20000000, rate: 0.18 },
+    { limit: 50000000, rate: 0.20 },
+    { limit: Infinity, rate: 0.22 }
+  ];
+
+  function fmt(num) {
+    return num.toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  }
+
+  function calcProgressiveTaxFromGross(gross) {
+    let tax = 0;
+    let prevLimit = 0;
+    for (const b of BRACKETS) {
+      if (gross <= prevLimit) break;
+      const taxable = Math.min(gross, b.limit) - prevLimit;
+      tax += taxable * b.rate;
+      prevLimit = b.limit;
+    }
+    return tax;
+  }
+
+  function calcProgressiveGrossFromNet(net) {
+    let remainingNet = net;
+    let gross = 0;
+    let prevLimit = 0;
+    for (const b of BRACKETS) {
+      const span = b.limit === Infinity ? Infinity : b.limit - prevLimit;
+      const maxNetInSpan = span === Infinity ? Infinity : span * (1 - b.rate);
+      if (remainingNet <= maxNetInSpan) {
+        gross += remainingNet / (1 - b.rate);
+        break;
+      } else {
+        gross += span;
+        remainingNet -= maxNetInSpan;
+        prevLimit = b.limit;
+      }
+    }
+    return gross;
+  }
+
+  function calculate() {
+    const input = Math.max(0, parseFloat(document.getElementById('income').value) || 0);
+    const mode = document.getElementById('mode').value;
+    const rateVal = document.getElementById('rate').value;
+
+    const resultEl = document.getElementById('result');
+    const extraEl = document.getElementById('result-extra');
+
+    if (input <= 0) {
+      resultEl.textContent = '—';
+      extraEl.textContent = 'Введите сумму дохода для расчёта налога';
+      return;
+    }
+
+    let gross, net, tax;
+
+    if (rateVal === 'progressive') {
+      if (mode === 'gross') {
+        gross = input;
+        tax = Math.round(calcProgressiveTaxFromGross(gross));
+        net = gross - tax;
+      } else {
+        net = input;
+        gross = calcProgressiveGrossFromNet(net);
+        tax = gross - net;
+      }
+    } else {
+      const rate = parseFloat(rateVal) / 100;
+      if (mode === 'gross') {
+        gross = input;
+        tax = Math.round(gross * rate);
+        net = gross - tax;
+      } else {
+        net = input;
+        gross = net / (1 - rate);
+        tax = gross - net;
+      }
+    }
+
+    const effRate = gross > 0 ? (tax / gross) * 100 : 0;
+    resultEl.textContent = fmt(tax) + ' ₽';
+    extraEl.textContent =
+      'До вычета: ' + fmt(gross) + ' ₽ | На руки: ' + fmt(net) + ' ₽ | Эффективная ставка: ' + fmt(effRate) + '%';
+  }
+
+  calculate();
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' ' + extra : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/income-tax.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

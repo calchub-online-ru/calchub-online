@@ -1,0 +1,180 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор сложных процентов — CalcHub</title>
+  <meta name="description" content="Расчёт роста капитала при реинвестировании процентов">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>📈 Калькулятор сложных процентов</h1>
+      <p class="calc-subtitle">Расчёт роста капитала при реинвестировании процентов</p>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="principal">Начальный капитал (₽)</label>
+          <input type="number" id="principal" value="100000" min="0" step="10000" placeholder="100000" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="monthly">Ежемесячное пополнение (₽)</label>
+          <input type="number" id="monthly" value="10000" min="0" step="1000" placeholder="10000" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="years">Срок инвестирования (лет)</label>
+          <input type="number" id="years" value="5" min="1" step="1" placeholder="5" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="rate">Годовая доходность (%)</label>
+          <input type="number" id="rate" value="15" min="0" step="0.5" placeholder="15" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="freq">Частота реинвестирования</label>
+        <select id="freq" onchange="calculate()">
+          <option value="12" selected>Ежемесячно (12 раз в год)</option>
+          <option value="4">Ежеквартально (4 раза в год)</option>
+          <option value="1">Ежегодно (1 раз в год)</option>
+          <option value="365">Ежедневно (365 раз в год)</option>
+        </select>
+      </div>
+
+      <div class="result-block">
+        <div class="result-label">Итоговый капитал</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>
+        Формула сложных процентов для стартового капитала:
+        <code>FV = P × (1 + r / n)^(n × t)</code>, где <code>P</code> — начальный капитал,
+        <code>r</code> — годовая ставка в долях, <code>n</code> — количество начислений в год,
+        <code>t</code> — срок в годах. При регулярных пополнениях каждый ежемесячный взнос также начинает работать под сложный процент до конца выбранного срока.
+      </p>
+    </div>
+
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        На длинных горизонтах реинвестирование дохода даёт экспоненциальный рост капитала. Оценить рентабельность уже завершённых вложений можно в <a href="roi.html">калькуляторе ROI</a>.
+      </div>
+    </div>
+
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  function fmt(num) {
+    return num.toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  }
+
+  function calculate() {
+    const principal = Math.max(0, parseFloat(document.getElementById('principal').value) || 0);
+    const monthly = Math.max(0, parseFloat(document.getElementById('monthly').value) || 0);
+    const years = Math.max(0, parseFloat(document.getElementById('years').value) || 0);
+    const annualRate = Math.max(0, parseFloat(document.getElementById('rate').value) || 0);
+    const freq = parseInt(document.getElementById('freq').value, 10) || 12;
+
+    const resultEl = document.getElementById('result');
+    const extraEl = document.getElementById('result-extra');
+
+    const totalMonths = Math.round(years * 12);
+    if (totalMonths <= 0 || (principal <= 0 && monthly <= 0)) {
+      resultEl.textContent = '—';
+      extraEl.textContent = 'Введите начальный капитал или пополнение и срок';
+      return;
+    }
+
+    const r = annualRate / 100;
+    let balance = principal;
+    let totalInvested = principal;
+
+    if (freq === 365) {
+      const monthlyFactor = Math.pow(1 + r / 365, 365 / 12);
+      for (let m = 1; m <= totalMonths; m++) {
+        balance = balance * monthlyFactor + monthly;
+        totalInvested += monthly;
+      }
+    } else if (freq === 12) {
+      const monthlyRate = r / 12;
+      for (let m = 1; m <= totalMonths; m++) {
+        balance = balance * (1 + monthlyRate) + monthly;
+        totalInvested += monthly;
+      }
+    } else {
+      const capInterval = freq === 4 ? 3 : 12;
+      const monthlyRate = r / 12;
+      let accrued = 0;
+      for (let m = 1; m <= totalMonths; m++) {
+        accrued += balance * monthlyRate;
+        if (m % capInterval === 0) {
+          balance += accrued;
+          accrued = 0;
+        }
+        balance += monthly;
+        totalInvested += monthly;
+      }
+      balance += accrued;
+    }
+
+    const profit = balance - totalInvested;
+    const growthPct = totalInvested > 0 ? (profit / totalInvested) * 100 : 0;
+
+    resultEl.textContent = fmt(balance) + ' ₽';
+    extraEl.textContent =
+      'Вложено своих: ' + fmt(totalInvested) + ' ₽ | Доход от процентов: +' + fmt(profit) + ' ₽ (+' + fmt(growthPct) + '%)';
+  }
+
+  calculate();
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' ' + extra : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/compound-interest.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

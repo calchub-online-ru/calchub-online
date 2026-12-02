@@ -1,0 +1,134 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор чаевых — CalcHub</title>
+  <meta name="description" content="Расчёт чаевых и деление счёта на компанию">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>🍽️ Калькулятор чаевых</h1>
+      <p class="calc-subtitle">Расчёт чаевых и деление счёта на компанию</p>
+      <div class="form-group">
+        <label for="bill">Сумма счёта (₽)</label>
+        <input type="number" id="bill" value="3500" min="0" step="50" oninput="calculate()">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="tipPercent">Чаевые (%)</label>
+          <input type="number" id="tipPercent" value="10" min="0" max="100" step="1" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="people">Количество человек</label>
+          <input type="number" id="people" value="2" min="1" max="100" step="1" oninput="calculate()">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Быстрый выбор чаевых</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary" onclick="setTip(5)">5%</button>
+          <button type="button" class="btn btn-secondary" onclick="setTip(10)">10%</button>
+          <button type="button" class="btn btn-secondary" onclick="setTip(15)">15%</button>
+          <button type="button" class="btn btn-secondary" onclick="setTip(20)">20%</button>
+        </div>
+      </div>
+      <div class="result-block">
+        <div class="result-label">Итого с каждого</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>Сумма чаевых определяется как <code>Счёт × (Процент / 100)</code>. Общая сумма к оплате складывается из суммы счёта и чаевых, а затем делится поровну на количество человек в компании: <code>На человека = (Счёт + Чаевые) / Гости</code>.</p>
+    </div>
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        В России стандартными считаются чаевые 10% за хорошее обслуживание и 15% за отличный сервис. Если счёт уже включает сервисный сбор, достаточно оставить 5% или округлить сумму.
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  function fmt(num) {
+    return num.toLocaleString('ru-RU', { maximumFractionDigits: 2 });
+  }
+
+  function setTip(pct) {
+    document.getElementById('tipPercent').value = pct;
+    calculate();
+  }
+
+  function calculate() {
+    const bill = parseFloat(document.getElementById('bill').value) || 0;
+    const tipPercent = parseFloat(document.getElementById('tipPercent').value) || 0;
+    const peopleRaw = parseInt(document.getElementById('people').value, 10) || 1;
+    const people = Math.max(1, peopleRaw);
+
+    const resultEl = document.getElementById('result');
+    const extraEl = document.getElementById('result-extra');
+
+    if (bill <= 0) {
+      resultEl.textContent = '0 ₽';
+      extraEl.textContent = 'Введите сумму счёта';
+      return;
+    }
+
+    const tipTotal = bill * (tipPercent / 100);
+    const grandTotal = bill + tipTotal;
+    const perPerson = grandTotal / people;
+    const tipPerPerson = tipTotal / people;
+
+    resultEl.textContent = fmt(perPerson) + ' ₽' + (people > 1 ? ' / чел.' : '');
+    extraEl.textContent = `Чаевые: ${fmt(tipTotal)} ₽ (по ${fmt(tipPerPerson)} ₽ с чел.) · Всего к оплате: ${fmt(grandTotal)} ₽`;
+  }
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' ' + extra : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+
+  calculate();
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/tip.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

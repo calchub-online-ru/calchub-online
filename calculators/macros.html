@@ -1,0 +1,128 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор БЖУ — CalcHub</title>
+  <meta name="description" content="Расчёт нормы белков, жиров и углеводов">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>🥗 Калькулятор БЖУ</h1>
+      <p class="calc-subtitle">Расчёт нормы белков, жиров и углеводов</p>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="calories">Дневная калорийность (ккал)</label>
+          <input type="number" id="calories" value="2000" min="500" max="10000" step="50" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="goal">Цель питания</label>
+          <select id="goal" onchange="calculate()">
+            <option value="balance" selected>Поддержание веса (30 / 30 / 40%)</option>
+            <option value="loss">Похудение / сушка (35 / 30 / 35%)</option>
+            <option value="gain">Набор массы (30 / 20 / 50%)</option>
+            <option value="keto">Кето-диета (25 / 70 / 5%)</option>
+          </select>
+        </div>
+      </div>
+      <div class="result-block">
+        <div class="result-label">Дневная норма БЖУ</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>Расчёт основан на энергетической ценности нутриентов: <code>1 г белка = 4 ккал</code>, <code>1 г углеводов = 4 ккал</code>, <code>1 г жира = 9 ккал</code>. Суточная калорийность распределяется в процентном соотношении согласно выбранной цели питания, после чего переводится в граммы.</p>
+    </div>
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Не уверены, какая калорийность подходит именно вам? Рассчитайте базовый обмен и дневную норму по параметрам тела.
+        <br>
+        <a href="calories.html" class="widget-cta">Рассчитать калории →</a>
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  const RATIOS = {
+    balance: { p: 0.30, f: 0.30, c: 0.40 },
+    loss:    { p: 0.35, f: 0.30, c: 0.35 },
+    gain:    { p: 0.30, f: 0.20, c: 0.50 },
+    keto:    { p: 0.25, f: 0.70, c: 0.05 }
+  };
+
+  function calculate() {
+    const kcal = parseFloat(document.getElementById('calories').value) || 0;
+    const goal = document.getElementById('goal').value;
+    const ratio = RATIOS[goal] || RATIOS.balance;
+
+    const resultEl = document.getElementById('result');
+    const extraEl = document.getElementById('result-extra');
+
+    if (kcal <= 0) {
+      resultEl.textContent = '—';
+      extraEl.textContent = 'Введите калорийность больше нуля';
+      return;
+    }
+
+    const pKcal = kcal * ratio.p;
+    const fKcal = kcal * ratio.f;
+    const cKcal = kcal * ratio.c;
+
+    const pGrams = Math.round(pKcal / 4);
+    const fGrams = Math.round(fKcal / 9);
+    const cGrams = Math.round(cKcal / 4);
+
+    resultEl.textContent = `Б ${pGrams}г · Ж ${fGrams}г · У ${cGrams}г`;
+    extraEl.textContent = `Белки: ${Math.round(pKcal)} ккал (${Math.round(ratio.p * 100)}%) · Жиры: ${Math.round(fKcal)} ккал (${Math.round(ratio.f * 100)}%) · Углеводы: ${Math.round(cKcal)} ккал (${Math.round(ratio.c * 100)}%)`;
+  }
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' ' + extra : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+
+  calculate();
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/macros.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

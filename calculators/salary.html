@@ -1,0 +1,175 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор зарплаты — CalcHub</title>
+  <meta name="description" content="Расчёт зарплаты «на руки» из оклада и наоборот">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>💼 Калькулятор зарплаты</h1>
+      <p class="calc-subtitle">Расчёт зарплаты «на руки» из оклада и наоборот</p>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="amount">Сумма (₽)</label>
+          <input type="number" id="amount" value="100000" min="0" step="1000" placeholder="100000" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="mode">Направление расчёта</label>
+          <select id="mode" onchange="calculate()">
+            <option value="to-net" selected>Из оклада → «на руки»</option>
+            <option value="to-gross">Из суммы «на руки» → оклад</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="tax-rate">Ставка НДФЛ (%)</label>
+          <select id="tax-rate" onchange="calculate()">
+            <option value="13" selected>13% (стандартная)</option>
+            <option value="15">15%</option>
+            <option value="18">18%</option>
+            <option value="20">20%</option>
+            <option value="22">22%</option>
+            <option value="30">30% (нерезидент)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="coeff">Районный коэффициент</label>
+          <input type="number" id="coeff" value="1" min="1" max="3" step="0.05" placeholder="1" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="deduction">Налоговый вычет в месяц (₽, например на детей)</label>
+        <input type="number" id="deduction" value="0" min="0" step="100" placeholder="0" oninput="calculate()">
+      </div>
+
+      <div class="result-block">
+        <div class="result-label" id="result-label">Зарплата «на руки»</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>
+        Сначала к окладу применяется районный коэффициент: <code>Начислено = Оклад × Коэффициент</code>.
+        Налогооблагаемая база уменьшается на сумму стандартного вычета: <code>База = max(0, Начислено - Вычет)</code>.
+        Затем удерживается налог: <code>НДФЛ = База × Ставка</code>, и работник получает <code>На руки = Начислено - НДФЛ</code>. При обратном расчёте оклад вычисляется так, чтобы после удержания НДФЛ осталась ровно указанная сумма.
+      </p>
+    </div>
+
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Планируете откладывать часть зарплаты? Посчитайте, сколько накопится за 5 лет при регулярном пополнении в <a href="compound-interest.html">калькуляторе сложных процентов</a>.
+      </div>
+    </div>
+
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  function fmt(num) {
+    return num.toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  }
+
+  function calculate() {
+    const amount = Math.max(0, parseFloat(document.getElementById('amount').value) || 0);
+    const mode = document.getElementById('mode').value;
+    const taxRate = Math.max(0, parseFloat(document.getElementById('tax-rate').value) || 0) / 100;
+    const coeff = Math.max(1, parseFloat(document.getElementById('coeff').value) || 1);
+    const deduction = Math.max(0, parseFloat(document.getElementById('deduction').value) || 0);
+
+    const labelEl = document.getElementById('result-label');
+    const resultEl = document.getElementById('result');
+    const extraEl = document.getElementById('result-extra');
+
+    if (amount <= 0) {
+      resultEl.textContent = '—';
+      extraEl.textContent = 'Введите сумму зарплаты';
+      return;
+    }
+
+    if (mode === 'to-net') {
+      const grossTotal = amount * coeff;
+      const taxBase = Math.max(0, grossTotal - deduction);
+      const tax = Math.round(taxBase * taxRate);
+      const net = grossTotal - tax;
+
+      labelEl.textContent = 'Зарплата «на руки»';
+      resultEl.textContent = fmt(net) + ' ₽';
+      let extra = 'Начислено (gross): ' + fmt(grossTotal) + ' ₽ | НДФЛ: ' + fmt(tax) + ' ₽';
+      if (coeff > 1) {
+        extra += ' | Доплата по коэфф.: ' + fmt(grossTotal - amount) + ' ₽';
+      }
+      extraEl.textContent = extra;
+    } else {
+      const net = amount;
+      let grossTotal;
+      if (net <= deduction) {
+        grossTotal = net;
+      } else {
+        grossTotal = (net - deduction * taxRate) / (1 - taxRate);
+      }
+      const tax = Math.max(0, grossTotal - net);
+      const baseSalary = grossTotal / coeff;
+
+      labelEl.textContent = coeff > 1 ? 'Требуемый оклад (до коэфф.)' : 'Оклад до вычета НДФЛ';
+      resultEl.textContent = fmt(baseSalary) + ' ₽';
+      let extra = 'Начислено всего: ' + fmt(grossTotal) + ' ₽ | НДФЛ: ' + fmt(tax) + ' ₽ | На руки: ' + fmt(net) + ' ₽';
+      extraEl.textContent = extra;
+    }
+  }
+
+  calculate();
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' ' + extra : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/salary.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

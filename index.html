@@ -1,0 +1,171 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CalcHub — 50 бесплатных онлайн-калькуляторов</title>
+  <meta name="description" content="CalcHub — коллекция из 50 бесплатных онлайн-калькуляторов: финансы, здоровье, ремонт, авто, конвертеры единиц и математика. Мгновенный расчёт без регистрации.">
+  <meta name="keywords" content="онлайн калькулятор, кредитный калькулятор, ипотечный калькулятор, калькулятор ИМТ, калькулятор калорий, конвертер единиц, калькулятор НДС, калькулятор скидок">
+  <meta property="og:title" content="CalcHub — 50 бесплатных онлайн-калькуляторов">
+  <meta property="og:description" content="Мгновенные расчёты: кредиты, вклады, налоги, здоровье, ремонт, авто и конвертеры. Без регистрации, бесплатно.">
+  <meta property="og:type" content="website">
+  <link rel="canonical" href="https://calchub-online-ru.github.io/calchub-online/">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="#finance">Финансы</a>
+        <a href="#health">Здоровье</a>
+        <a href="#home">Ремонт</a>
+        <a href="#auto">Авто</a>
+        <a href="#convert">Конвертеры</a>
+        <a href="#math">Математика</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Все калькуляторы <span class="gradient-text">в одном месте</span></h1>
+      <p>50 бесплатных онлайн-калькуляторов — мгновенный расчёт без регистрации и рекламы</p>
+    </section>
+
+    <div class="search-container">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="search" placeholder="Найти калькулятор..." autocomplete="off">
+    </div>
+
+    <div class="category-filter" id="category-filter">
+      <button class="active" data-cat="all">Все</button>
+      <button data-cat="finance">💰 Финансы</button>
+      <button data-cat="health">❤️ Здоровье</button>
+      <button data-cat="home">🏠 Ремонт</button>
+      <button data-cat="auto">🚗 Авто</button>
+      <button data-cat="convert">🔄 Конвертеры</button>
+      <button data-cat="math">🔢 Математика</button>
+      <button data-cat="other">⚡ Другое</button>
+    </div>
+
+    <div class="calc-grid" id="calc-grid"></div>
+
+    <p id="no-results" style="display:none;text-align:center;color:var(--color-text-secondary);padding:var(--space-2xl) 0;font-size:1.1rem;">
+      Ничего не найдено 😕 Попробуй другой запрос
+    </p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы · 
+      <a href="https://github.com/calchub-online-ru/calchub-online">GitHub</a>
+    </div>
+  </footer>
+
+  <script>
+    const calculators = [
+      {id:"loan",title:"Кредитный калькулятор",desc:"Рассчитайте ежемесячный платёж, переплату и график погашения кредита",cat:"finance",icon:"💰"},
+      {id:"mortgage",title:"Ипотечный калькулятор",desc:"Расчёт ежемесячного платежа и переплаты по ипотеке",cat:"finance",icon:"🏠"},
+      {id:"deposit",title:"Калькулятор вкладов",desc:"Узнайте доход по вкладу с учётом капитализации процентов",cat:"finance",icon:"🏦"},
+      {id:"compound-interest",title:"Калькулятор сложных процентов",desc:"Расчёт роста капитала при реинвестировании процентов",cat:"finance",icon:"📈"},
+      {id:"discount",title:"Калькулятор скидок",desc:"Быстро считайте цену со скидкой и экономию",cat:"finance",icon:"🏷️"},
+      {id:"vat",title:"Калькулятор НДС",desc:"Выделение и начисление НДС по любой ставке",cat:"finance",icon:"🧾"},
+      {id:"income-tax",title:"Калькулятор НДФЛ",desc:"Расчёт налога на доходы физических лиц",cat:"finance",icon:"📋"},
+      {id:"salary",title:"Калькулятор зарплаты",desc:"Расчёт зарплаты «на руки» из оклада и наоборот",cat:"finance",icon:"💼"},
+      {id:"inflation",title:"Калькулятор инфляции",desc:"Как инфляция обесценивает деньги с течением времени",cat:"finance",icon:"📉"},
+      {id:"roi",title:"Калькулятор ROI",desc:"Расчёт рентабельности инвестиций",cat:"finance",icon:"🎯"},
+      {id:"overpayment",title:"Калькулятор переплаты",desc:"Общая переплата и стоимость кредита",cat:"finance",icon:"💸"},
+      {id:"early-repayment",title:"Досрочное погашение кредита",desc:"Экономия при досрочном погашении кредита",cat:"finance",icon:"⚡"},
+      {id:"tip",title:"Калькулятор чаевых",desc:"Расчёт чаевых и деление счёта на компанию",cat:"finance",icon:"🍽️"},
+      {id:"bmi",title:"Калькулятор ИМТ",desc:"Индекс массы тела и оценка весовой категории",cat:"health",icon:"⚖️"},
+      {id:"calories",title:"Калькулятор калорий",desc:"Дневная норма калорий по формуле Миффлина — Сан Жеора",cat:"health",icon:"🔥"},
+      {id:"ideal-weight",title:"Калькулятор идеального веса",desc:"Идеальный вес по росту, возрасту и полу",cat:"health",icon:"🎯"},
+      {id:"macros",title:"Калькулятор БЖУ",desc:"Расчёт нормы белков, жиров и углеводов",cat:"health",icon:"🥗"},
+      {id:"water-intake",title:"Калькулятор водного баланса",desc:"Сколько воды нужно пить в день",cat:"health",icon:"💧"},
+      {id:"heart-rate",title:"Калькулятор пульсовых зон",desc:"Зоны пульса для тренировок по возрасту",cat:"health",icon:"❤️"},
+      {id:"age",title:"Калькулятор возраста",desc:"Точный возраст в годах, месяцах и днях",cat:"health",icon:"🎂"},
+      {id:"days-between",title:"Дни между датами",desc:"Количество дней между двумя датами",cat:"health",icon:"📅"},
+      {id:"area",title:"Калькулятор площади",desc:"Площадь прямоугольника, круга, треугольника и трапеции",cat:"home",icon:"📐"},
+      {id:"volume",title:"Калькулятор объёма",desc:"Объём куба, цилиндра, сферы и конуса",cat:"home",icon:"📦"},
+      {id:"wallpaper",title:"Калькулятор обоев",desc:"Сколько рулонов обоев нужно на комнату",cat:"home",icon:"🎨"},
+      {id:"tile",title:"Калькулятор плитки",desc:"Расчёт количества плитки с учётом запаса",cat:"home",icon:"🔲"},
+      {id:"laminate",title:"Калькулятор ламината",desc:"Расчёт количества ламината на комнату",cat:"home",icon:"🪵"},
+      {id:"paint",title:"Калькулятор краски",desc:"Расход краски на стены и потолок",cat:"home",icon:"🖌️"},
+      {id:"screed",title:"Калькулятор стяжки пола",desc:"Расход материалов для цементной стяжки",cat:"home",icon:"🏗️"},
+      {id:"fuel",title:"Калькулятор расхода топлива",desc:"Расход топлива на 100 км и стоимость поездки",cat:"auto",icon:"⛽"},
+      {id:"vehicle-tax",title:"Транспортный налог",desc:"Расчёт транспортного налога по мощности",cat:"auto",icon:"🚗"},
+      {id:"customs",title:"Калькулятор растаможки",desc:"Примерная стоимость растаможки автомобиля",cat:"auto",icon:"🛃"},
+      {id:"trip-cost",title:"Стоимость поездки",desc:"Расход топлива и затраты на поездку",cat:"auto",icon:"🗺️"},
+      {id:"length",title:"Конвертер длины",desc:"Метры, футы, дюймы, мили и другие единицы длины",cat:"convert",icon:"📏"},
+      {id:"weight",title:"Конвертер веса",desc:"Килограммы, фунты, унции и другие единицы массы",cat:"convert",icon:"⚖️"},
+      {id:"temperature",title:"Конвертер температуры",desc:"Цельсий, Фаренгейт и Кельвин",cat:"convert",icon:"🌡️"},
+      {id:"speed",title:"Конвертер скорости",desc:"км/ч, м/с, мили/ч, узлы",cat:"convert",icon:"🏎️"},
+      {id:"pressure",title:"Конвертер давления",desc:"Паскали, бары, атмосферы, PSI и мм.рт.ст.",cat:"convert",icon:"🌀"},
+      {id:"area-convert",title:"Конвертер площади",desc:"Кв. метры, гектары, акры, кв. футы",cat:"convert",icon:"🗺️"},
+      {id:"volume-convert",title:"Конвертер объёма",desc:"Литры, галлоны, кубометры, пинты",cat:"convert",icon:"🧪"},
+      {id:"data-size",title:"Конвертер данных",desc:"Байты, КБ, МБ, ГБ, ТБ и биты",cat:"convert",icon:"💾"},
+      {id:"percentage",title:"Калькулятор процентов",desc:"Все виды расчётов с процентами",cat:"math",icon:"％"},
+      {id:"proportion",title:"Калькулятор пропорций",desc:"Решение пропорций — найти неизвестный член",cat:"math",icon:"🔢"},
+      {id:"power",title:"Калькулятор степеней",desc:"Возведение числа в степень и извлечение корня",cat:"math",icon:"✖️"},
+      {id:"fraction",title:"Калькулятор дробей",desc:"Сложение, вычитание, умножение и деление дробей",cat:"math",icon:"➗"},
+      {id:"number-base",title:"Системы счисления",desc:"Перевод между двоичной, восьмеричной, десятичной и шестнадцатеричной",cat:"math",icon:"🔄"},
+      {id:"electricity",title:"Калькулятор электроэнергии",desc:"Расход и стоимость электроэнергии прибора",cat:"other",icon:"⚡"},
+      {id:"password",title:"Генератор паролей",desc:"Генерация надёжных паролей любой длины",cat:"other",icon:"🔐"},
+      {id:"time",title:"Калькулятор времени",desc:"Сложение и вычитание часов, минут и секунд",cat:"other",icon:"⏱️"},
+      {id:"currency",title:"Конвертер валют",desc:"Перевод между основными мировыми валютами",cat:"convert",icon:"💱"},
+      {id:"sleep",title:"Калькулятор сна",desc:"Оптимальное время засыпания и пробуждения по циклам сна",cat:"health",icon:"😴"}
+    ];
+
+    const grid = document.getElementById('calc-grid');
+    const search = document.getElementById('search');
+    const noResults = document.getElementById('no-results');
+    let activeCategory = 'all';
+
+    function renderGrid(filter = '', category = 'all') {
+      const lf = filter.toLowerCase().trim();
+      const filtered = calculators.filter(c => {
+        const matchSearch = !lf || c.title.toLowerCase().includes(lf) || c.desc.toLowerCase().includes(lf);
+        const matchCat = category === 'all' || c.cat === category;
+        return matchSearch && matchCat;
+      });
+      
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        noResults.style.display = 'block';
+        return;
+      }
+      noResults.style.display = 'none';
+      
+      grid.innerHTML = filtered.map(c => `
+        <a href="calculators/${c.id}.html" class="calc-grid-item cat-${c.cat}" data-cat="${c.cat}">
+          <div class="item-icon">${c.icon}</div>
+          <div class="item-title">${c.title}</div>
+          <div class="item-desc">${c.desc}</div>
+        </a>
+      `).join('');
+    }
+
+    search.addEventListener('input', () => renderGrid(search.value, activeCategory));
+
+    document.getElementById('category-filter').addEventListener('click', e => {
+      if (e.target.tagName !== 'BUTTON') return;
+      document.querySelectorAll('.category-filter button').forEach(b => b.classList.remove('active'));
+      e.target.classList.add('active');
+      activeCategory = e.target.dataset.cat;
+      renderGrid(search.value, activeCategory);
+    });
+
+    // Initial render
+    renderGrid();
+  </script>
+  
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

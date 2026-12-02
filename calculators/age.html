@@ -1,0 +1,169 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор возраста — CalcHub</title>
+  <meta name="description" content="Точный возраст в годах, месяцах и днях">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>🎂 Калькулятор возраста</h1>
+      <p class="calc-subtitle">Точный возраст в годах, месяцах и днях</p>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="birthDate">Дата рождения</label>
+          <input type="date" id="birthDate" value="1995-05-15" oninput="calculate()" onchange="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="targetDate">Рассчитать на дату</label>
+          <input type="date" id="targetDate" oninput="calculate()" onchange="calculate()">
+        </div>
+      </div>
+      <div class="result-block">
+        <div class="result-label">Ваш точный возраст</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>Калькулятор вычисляет календарную разницу между датой рождения и целевой датой с точным учётом количества дней в каждом месяце (28, 29, 30 или 31 день) и високосных лет. Дополнительно рассчитываются общее число прожитых дней, недель и количество дней до следующего дня рождения.</p>
+    </div>
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        С возрастом меняется скорость базового обмена веществ и максимальная частота пульса. Проверьте свои актуальные нормы для тренировок и питания.
+        <br>
+        <a href="heart-rate.html" class="widget-cta">Узнать пульсовые зоны →</a>
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  function plural(n, forms) {
+    const abs = Math.abs(n) % 100;
+    const n1 = abs % 10;
+    if (abs > 10 && abs < 20) return forms[2];
+    if (n1 > 1 && n1 < 5) return forms[1];
+    if (n1 === 1) return forms[0];
+    return forms[2];
+  }
+
+  function parseYMD(str) {
+    if (!str) return null;
+    const parts = str.split('-').map(Number);
+    if (parts.length !== 3 || parts.some(isNaN)) return null;
+    return { y: parts[0], m: parts[1] - 1, d: parts[2] };
+  }
+
+  function formatDateInput(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function calculate() {
+    const birth = parseYMD(document.getElementById('birthDate').value);
+    const target = parseYMD(document.getElementById('targetDate').value);
+    const resultEl = document.getElementById('result');
+    const extraEl = document.getElementById('result-extra');
+
+    if (!birth || !target) {
+      resultEl.textContent = '—';
+      extraEl.textContent = 'Выберите дату рождения и дату расчёта';
+      return;
+    }
+
+    const birthUTC = Date.UTC(birth.y, birth.m, birth.d);
+    const targetUTC = Date.UTC(target.y, target.m, target.d);
+
+    if (birthUTC > targetUTC) {
+      resultEl.textContent = '—';
+      extraEl.textContent = 'Дата рождения не может быть позже даты расчёта';
+      return;
+    }
+
+    let years = target.y - birth.y;
+    let months = target.m - birth.m;
+    let days = target.d - birth.d;
+
+    if (days < 0) {
+      months--;
+      const prevMonthDays = new Date(target.y, target.m, 0).getDate();
+      days += prevMonthDays;
+    }
+    if (months < 0) {
+      years--;
+      months += 12;
+    }
+
+    const totalDays = Math.round((targetUTC - birthUTC) / 86400000);
+    const totalWeeks = Math.floor(totalDays / 7);
+
+    let nextBdayYear = target.y;
+    if (target.m > birth.m || (target.m === birth.m && target.d > birth.d)) {
+      nextBdayYear++;
+    }
+    let nextBdayUTC = Date.UTC(nextBdayYear, birth.m, birth.d);
+    // Handle Feb 29 if non-leap year by keeping JS Date rollover (Mar 1)
+    const daysToBday = Math.round((nextBdayUTC - targetUTC) / 86400000);
+
+    const yStr = `${years} ${plural(years, ['год', 'года', 'лет'])}`;
+    const mStr = `${months} ${plural(months, ['месяц', 'месяца', 'месяцев'])}`;
+    const dStr = `${days} ${plural(days, ['день', 'дня', 'дней'])}`;
+
+    resultEl.textContent = `${yStr} ${mStr} ${dStr}`;
+    const bdayText = daysToBday === 0 ? 'Сегодня день рождения! 🎉' : `До следующего дня рождения: ${daysToBday} дн.`;
+    extraEl.textContent = `Всего прожито: ${totalDays.toLocaleString('ru-RU')} дн. (${totalWeeks.toLocaleString('ru-RU')} нед.) · ${bdayText}`;
+  }
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' ' + extra : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+
+  document.getElementById('targetDate').value = formatDateInput(new Date());
+  calculate();
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/age.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

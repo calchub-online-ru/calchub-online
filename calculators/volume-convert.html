@@ -1,0 +1,170 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Конвертер объёма — CalcHub</title>
+  <meta name="description" content="Литры, галлоны, кубометры, пинты">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>🧪 Конвертер объёма</h1>
+      <p class="calc-subtitle">Литры, галлоны, кубометры, пинты</p>
+
+      <div class="form-group">
+        <label for="val">Объём</label>
+        <input type="number" id="val" value="10" step="any" oninput="calculate()">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="fromUnit">Из единицы</label>
+          <select id="fromUnit" onchange="calculate()">
+            <option value="ml">Миллилитры (мл / см³)</option>
+            <option value="l" selected>Литры (л)</option>
+            <option value="m3">Кубометры (м³)</option>
+            <option value="gal_us">Галлоны США (gal US)</option>
+            <option value="gal_uk">Галлоны британские (gal UK)</option>
+            <option value="pt_us">Пинты США (pt US)</option>
+            <option value="pt_uk">Пинты британские (pt UK)</option>
+            <option value="fl_oz">Жидкие унции США (fl oz)</option>
+            <option value="bbl">Баррели нефтяные (bbl)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="toUnit">В единицу</label>
+          <select id="toUnit" onchange="calculate()">
+            <option value="ml">Миллилитры (мл / см³)</option>
+            <option value="l">Литры (л)</option>
+            <option value="m3">Кубометры (м³)</option>
+            <option value="gal_us" selected>Галлоны США (gal US)</option>
+            <option value="gal_uk">Галлоны британские (gal UK)</option>
+            <option value="pt_us">Пинты США (pt US)</option>
+            <option value="pt_uk">Пинты британские (pt UK)</option>
+            <option value="fl_oz">Жидкие унции США (fl oz)</option>
+            <option value="bbl">Баррели нефтяные (bbl)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="text-center">
+        <button type="button" class="btn btn-secondary" onclick="swapUnits()">⇄ Поменять местами</button>
+      </div>
+
+      <div class="result-block">
+        <div class="result-label">Результат</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>Все значения переводятся через литр (<code>1 л = 0,001 м³ = 1000 мл</code>). Учтено различие американских и британских мер: <code>1 галлон США = 3,785411784 л</code>, <code>1 имперский галлон (UK) = 4,54609 л</code>, <code>1 пинта США ≈ 0,473 л</code>, <code>1 пинта UK ≈ 0,568 л</code>, <code>1 нефтяной баррель = 158,987 л</code>.</p>
+    </div>
+
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Знаете ли вы, что американский и британский галлоны отличаются почти на 20%? Для перевода массы продуктов используйте <a href="weight.html">конвертер веса</a>.
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  const UNITS = {
+    ml:     { factor: 0.001,            short: 'мл' },
+    l:      { factor: 1,                short: 'л' },
+    m3:     { factor: 1000,             short: 'м³' },
+    gal_us: { factor: 3.785411784,      short: 'gal (US)' },
+    gal_uk: { factor: 4.54609,          short: 'gal (UK)' },
+    pt_us:  { factor: 0.473176473,      short: 'pt (US)' },
+    pt_uk:  { factor: 0.56826125,       short: 'pt (UK)' },
+    fl_oz:  { factor: 0.0295735295625,  short: 'fl oz' },
+    bbl:    { factor: 158.987294928,    short: 'bbl' }
+  };
+
+  function formatNumber(num) {
+    if (!isFinite(num)) return '—';
+    if (Math.abs(num) === 0) return '0';
+    const abs = Math.abs(num);
+    if (abs >= 1e12 || (abs < 1e-6 && abs > 0)) {
+      return num.toExponential(6).replace('.', ',');
+    }
+    const clean = Number(num.toPrecision(10));
+    return clean.toLocaleString('ru-RU', { maximumFractionDigits: 6 });
+  }
+
+  function swapUnits() {
+    const from = document.getElementById('fromUnit');
+    const to = document.getElementById('toUnit');
+    const tmp = from.value;
+    from.value = to.value;
+    to.value = tmp;
+    calculate();
+  }
+
+  function calculate() {
+    const val = parseFloat(document.getElementById('val').value) || 0;
+    const fromKey = document.getElementById('fromUnit').value;
+    const toKey = document.getElementById('toUnit').value;
+
+    const liters = val * UNITS[fromKey].factor;
+    const out = liters / UNITS[toKey].factor;
+    const oneRatio = UNITS[fromKey].factor / UNITS[toKey].factor;
+
+    document.getElementById('result').textContent =
+      `${formatNumber(out)} ${UNITS[toKey].short}`;
+
+    document.getElementById('result-extra').innerHTML =
+      `1 ${UNITS[fromKey].short} = ${formatNumber(oneRatio)} ${UNITS[toKey].short}<br>` +
+      `<strong>${formatNumber(liters)} л</strong> · <strong>${formatNumber(liters * 1000)} мл</strong> · <strong>${formatNumber(liters / 1000)} м³</strong>`;
+  }
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' (' + extra + ')' : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+
+  calculate();
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/volume-convert.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

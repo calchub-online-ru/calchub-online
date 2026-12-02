@@ -1,0 +1,161 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор ламината — CalcHub</title>
+  <meta name="description" content="Расчёт количества ламината на комнату">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>🪵 Калькулятор ламината</h1>
+      <p class="calc-subtitle">Расчёт количества ламината на комнату</p>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="room-length">Длина комнаты (м)</label>
+          <input type="number" id="room-length" value="5" min="0" step="0.1" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="room-width">Ширина комнаты (м)</label>
+          <input type="number" id="room-width" value="4" min="0" step="0.1" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="board-length">Длина доски (мм)</label>
+          <input type="number" id="board-length" value="1380" min="1" step="1" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="board-width">Ширина доски (мм)</label>
+          <input type="number" id="board-width" value="193" min="1" step="1" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="per-pack">Досок в упаковке (шт.)</label>
+          <input type="number" id="per-pack" value="8" min="1" step="1" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="layout">Способ укладки (запас)</label>
+          <select id="layout" onchange="calculate()">
+            <option value="5">Прямая укладка (+5%)</option>
+            <option value="7" selected>Прямая со смещением 1/3 (+7%)</option>
+            <option value="10">Диагональная укладка (+10%)</option>
+            <option value="15">Сложная геометрия (+15%)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="result-block">
+        <div class="result-label">Результат</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>Калькулятор вычисляет площадь помещения <code>S = L × W</code> и добавляет запас на подрезку в зависимости от выбранного способа укладки. Затем определяется площадь одной пачки <code>S_пачки = (l_доски × w_доски / 10⁶) × N_в_пачке</code>, а нужное число упаковок округляется вверх: <code>Упаковки = ⌈S_с_запасом / S_пачки⌉</code>.</p>
+    </div>
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Для укладки ламината также потребуется подложка (обычно в рулонах по 10–15 м²) и плинтус по периметру комнаты за вычетом ширины дверного проёма.
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  function pluralize(n, forms) {
+    const abs = Math.abs(n) % 100;
+    const n1 = abs % 10;
+    if (abs > 10 && abs < 20) return forms[2];
+    if (n1 > 1 && n1 < 5) return forms[1];
+    if (n1 === 1) return forms[0];
+    return forms[2];
+  }
+
+  function getNum(id) {
+    const v = parseFloat(document.getElementById(id).value);
+    return isNaN(v) || v < 0 ? 0 : v;
+  }
+
+  function calculate() {
+    const L = getNum('room-length');
+    const W = getNum('room-width');
+    const bL = getNum('board-length');
+    const bW = getNum('board-width');
+    const perPack = Math.max(1, parseInt(document.getElementById('per-pack').value, 10) || 1);
+    const reservePct = parseFloat(document.getElementById('layout').value) || 0;
+
+    if (L <= 0 || W <= 0 || bL <= 0 || bW <= 0) {
+      document.getElementById('result').textContent = '—';
+      document.getElementById('result-extra').textContent = 'Введите положительные размеры комнаты и доски';
+      return;
+    }
+
+    const roomArea = L * W;
+    const areaWithReserve = roomArea * (1 + reservePct / 100);
+    const boardArea = (bL / 1000) * (bW / 1000);
+    const packArea = boardArea * perPack;
+
+    const packs = Math.ceil(areaWithReserve / packArea);
+    const totalBoards = packs * perPack;
+    const totalBoughtArea = packs * packArea;
+
+    document.getElementById('result').textContent =
+      `${packs.toLocaleString('ru-RU')} ${pluralize(packs, ['упаковка', 'упаковки', 'упаковок'])}`;
+
+    document.getElementById('result-extra').textContent =
+      `Площадь комнаты: ${roomArea.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} м² · В 1 пачке: ${packArea.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} м² · Всего: ${totalBoards} досок (${totalBoughtArea.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} м²)`;
+  }
+
+  calculate();
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' (' + extra + ')' : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/laminate.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

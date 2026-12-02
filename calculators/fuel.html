@@ -1,0 +1,152 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор расхода топлива — CalcHub</title>
+  <meta name="description" content="Расход топлива на 100 км и стоимость поездки">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>⛽ Калькулятор расхода топлива</h1>
+      <p class="calc-subtitle">Расход топлива на 100 км и стоимость поездки</p>
+
+      <div class="form-group">
+        <label for="mode">Режим расчёта</label>
+        <select id="mode" onchange="updateMode(); calculate()">
+          <option value="trip">Стоимость и топливо на поездку (по известному расходу)</option>
+          <option value="consumption">Рассчитать средний расход авто на 100 км</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="distance">Расстояние (км)</label>
+          <input type="number" id="distance" value="350" min="0" step="1" oninput="calculate()">
+        </div>
+        <div class="form-group" id="group-consumption">
+          <label for="consumption">Расход топлива (л / 100 км)</label>
+          <input type="number" id="consumption" value="8.5" min="0" step="0.1" oninput="calculate()">
+        </div>
+        <div class="form-group" id="group-fuel-used" style="display:none;">
+          <label for="fuel-used">Потрачено топлива (л)</label>
+          <input type="number" id="fuel-used" value="30" min="0" step="0.1" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="price">Цена топлива (₽ / л)</label>
+          <input type="number" id="price" value="60" min="0" step="0.1" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="result-block">
+        <div class="result-label">Результат</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>Для расчёта поездки количество топлива вычисляется по формуле <code>Топливо = (Расстояние / 100) × Расход</code>, а стоимость поездки — <code>Стоимость = Топливо × Цена за литр</code>. При определении среднего расхода автомобиля используется обратная формула: <code>Расход на 100 км = (Потрачено литров / Пробег) × 100</code>.</p>
+    </div>
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Чтобы снизить реальный расход на трассе на 10–15%, поддерживайте стабильную скорость 90–110 км/ч, проверяйте давление в шинах и избегайте резких ускорений.
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  function updateMode() {
+    const mode = document.getElementById('mode').value;
+    document.getElementById('group-consumption').style.display = mode === 'trip' ? 'block' : 'none';
+    document.getElementById('group-fuel-used').style.display = mode === 'consumption' ? 'block' : 'none';
+  }
+
+  function getNum(id) {
+    const v = parseFloat(document.getElementById(id).value);
+    return isNaN(v) || v < 0 ? 0 : v;
+  }
+
+  function calculate() {
+    const mode = document.getElementById('mode').value;
+    const distance = getNum('distance');
+    const price = getNum('price');
+
+    if (distance <= 0) {
+      document.getElementById('result').textContent = '—';
+      document.getElementById('result-extra').textContent = 'Введите расстояние больше 0 км';
+      return;
+    }
+
+    if (mode === 'trip') {
+      const consumption = getNum('consumption');
+      const liters = (distance / 100) * consumption;
+      const cost = liters * price;
+      const perKm = cost / distance;
+
+      document.getElementById('result').textContent =
+        `${cost.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} ₽`;
+      document.getElementById('result-extra').textContent =
+        `Потребуется топлива: ${liters.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} л · Стоимость 1 км: ${perKm.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} ₽`;
+    } else {
+      const fuelUsed = getNum('fuel-used');
+      const consumptionPer100 = (fuelUsed / distance) * 100;
+      const cost = fuelUsed * price;
+      const perKm = cost / distance;
+
+      document.getElementById('result').textContent =
+        `${consumptionPer100.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} л / 100 км`;
+      document.getElementById('result-extra').textContent =
+        `Стоимость поездки: ${cost.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} ₽ · Стоимость 1 км: ${perKm.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} ₽`;
+    }
+  }
+
+  updateMode();
+  calculate();
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' (' + extra + ')' : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/fuel.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

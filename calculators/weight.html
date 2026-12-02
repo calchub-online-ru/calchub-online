@@ -1,0 +1,167 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Конвертер веса — CalcHub</title>
+  <meta name="description" content="Килограммы, фунты, унции и другие единицы массы">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>⚖️ Конвертер веса</h1>
+      <p class="calc-subtitle">Килограммы, фунты, унции и другие единицы массы</p>
+
+      <div class="form-group">
+        <label for="val">Масса</label>
+        <input type="number" id="val" value="10" step="any" oninput="calculate()">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="fromUnit">Из единицы</label>
+          <select id="fromUnit" onchange="calculate()">
+            <option value="mg">Миллиграммы (мг)</option>
+            <option value="g">Граммы (г)</option>
+            <option value="kg" selected>Килограммы (кг)</option>
+            <option value="c">Центнеры (ц)</option>
+            <option value="t">Тонны (т)</option>
+            <option value="lb">Фунты (lb)</option>
+            <option value="oz">Унции (oz)</option>
+            <option value="ct">Караты (ct)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="toUnit">В единицу</label>
+          <select id="toUnit" onchange="calculate()">
+            <option value="mg">Миллиграммы (мг)</option>
+            <option value="g">Граммы (г)</option>
+            <option value="kg">Килограммы (кг)</option>
+            <option value="c">Центнеры (ц)</option>
+            <option value="t">Тонны (т)</option>
+            <option value="lb" selected>Фунты (lb)</option>
+            <option value="oz">Унции (oz)</option>
+            <option value="ct">Караты (ct)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="text-center">
+        <button type="button" class="btn btn-secondary" onclick="swapUnits()">⇄ Поменять местами</button>
+      </div>
+
+      <div class="result-block">
+        <div class="result-label">Результат</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>Конвертация выполняется через базовую единицу массы — килограмм (<code>кг</code>). Используются точные международные значения: <code>1 фунт (lb) = 0,45359237 кг</code>, <code>1 унция (oz) = 28,349523125 г</code>, <code>1 центнер = 100 кг</code>, <code>1 тонна = 1000 кг</code>, <code>1 карат = 0,2 г</code>.</p>
+    </div>
+
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Пересчитываете рецепты или жидкости? Загляните также в <a href="volume-convert.html">конвертер объёма</a> (литры, миллилитры, галлоны, пинты) и <a href="temperature.html">конвертер температуры</a> (°C ↔ °F).
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  const UNITS = {
+    mg: { factor: 0.000001,        short: 'мг' },
+    g:  { factor: 0.001,           short: 'г' },
+    kg: { factor: 1,               short: 'кг' },
+    c:  { factor: 100,             short: 'ц' },
+    t:  { factor: 1000,            short: 'т' },
+    lb: { factor: 0.45359237,      short: 'lb' },
+    oz: { factor: 0.028349523125,  short: 'oz' },
+    ct: { factor: 0.0002,          short: 'ct' }
+  };
+
+  function formatNumber(num) {
+    if (!isFinite(num)) return '—';
+    if (Math.abs(num) === 0) return '0';
+    const abs = Math.abs(num);
+    if (abs >= 1e12 || (abs < 1e-6 && abs > 0)) {
+      return num.toExponential(6).replace('.', ',');
+    }
+    const clean = Number(num.toPrecision(10));
+    return clean.toLocaleString('ru-RU', { maximumFractionDigits: 6 });
+  }
+
+  function swapUnits() {
+    const from = document.getElementById('fromUnit');
+    const to = document.getElementById('toUnit');
+    const tmp = from.value;
+    from.value = to.value;
+    to.value = tmp;
+    calculate();
+  }
+
+  function calculate() {
+    const val = parseFloat(document.getElementById('val').value) || 0;
+    const fromKey = document.getElementById('fromUnit').value;
+    const toKey = document.getElementById('toUnit').value;
+
+    const kg = val * UNITS[fromKey].factor;
+    const out = kg / UNITS[toKey].factor;
+    const oneRatio = UNITS[fromKey].factor / UNITS[toKey].factor;
+
+    document.getElementById('result').textContent =
+      `${formatNumber(out)} ${UNITS[toKey].short}`;
+
+    document.getElementById('result-extra').innerHTML =
+      `1 ${UNITS[fromKey].short} = ${formatNumber(oneRatio)} ${UNITS[toKey].short}<br>` +
+      `В килограммах: <strong>${formatNumber(kg)} кг</strong> · В граммах: <strong>${formatNumber(kg * 1000)} г</strong>`;
+  }
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' (' + extra + ')' : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+
+  calculate();
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/weight.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

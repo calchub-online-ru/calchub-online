@@ -1,0 +1,176 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор объёма — CalcHub</title>
+  <meta name="description" content="Объём куба, цилиндра, сферы и конуса">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>📦 Калькулятор объёма</h1>
+      <p class="calc-subtitle">Объём куба, цилиндра, сферы и конуса</p>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="shape">Объёмная фигура</label>
+          <select id="shape" onchange="updateFields(); calculate()">
+            <option value="cube">Куб</option>
+            <option value="cylinder">Цилиндр</option>
+            <option value="sphere">Сфера (шар)</option>
+            <option value="cone">Конус</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="unit">Единица измерения</label>
+          <select id="unit" onchange="calculate()">
+            <option value="m">Метры (м → м³)</option>
+            <option value="cm">Сантиметры (см → см³)</option>
+            <option value="mm">Миллиметры (мм → мм³)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="inputs-container"></div>
+
+      <div class="result-block">
+        <div class="result-label">Результат</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>Объём фигур вычисляется по классическим стереометрическим формулам: для куба <code>V = a³</code>, для цилиндра <code>V = π × r² × h</code>, для сферы <code>V = (4/3) × π × r³</code>, для конуса <code>V = (1/3) × π × r² × h</code>. Результат также переводится в литры (<code>1 м³ = 1000 л</code>).</p>
+    </div>
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Удобно для расчёта вместимости резервуаров, труб, ёмкостей, коробок или объёма бетона и сыпучих материалов в строительстве.
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  const shapeConfigs = {
+    cube: [
+      { id: 'param-a', label: 'Длина ребра (a)', value: 2 }
+    ],
+    cylinder: [
+      { id: 'param-r', label: 'Радиус основания (r)', value: 1 },
+      { id: 'param-h', label: 'Высота (h)', value: 3 }
+    ],
+    sphere: [
+      { id: 'param-r', label: 'Радиус (r)', value: 1.5 }
+    ],
+    cone: [
+      { id: 'param-r', label: 'Радиус основания (r)', value: 1.5 },
+      { id: 'param-h', label: 'Высота (h)', value: 4 }
+    ]
+  };
+
+  function updateFields() {
+    const shape = document.getElementById('shape').value;
+    const fields = shapeConfigs[shape];
+    const container = document.getElementById('inputs-container');
+    let html = '<div class="form-row">';
+    fields.forEach(f => {
+      html += `
+        <div class="form-group">
+          <label for="${f.id}">${f.label}</label>
+          <input type="number" id="${f.id}" value="${f.value}" min="0" step="any" oninput="calculate()">
+        </div>`;
+    });
+    html += '</div>';
+    container.innerHTML = html;
+  }
+
+  function getVal(id) {
+    const el = document.getElementById(id);
+    if (!el) return 0;
+    const v = parseFloat(el.value);
+    return isNaN(v) || v < 0 ? 0 : v;
+  }
+
+  function calculate() {
+    const shape = document.getElementById('shape').value;
+    const unit = document.getElementById('unit').value;
+    let volume = 0;
+
+    if (shape === 'cube') {
+      const a = getVal('param-a');
+      volume = a * a * a;
+    } else if (shape === 'cylinder') {
+      const r = getVal('param-r');
+      const h = getVal('param-h');
+      volume = Math.PI * r * r * h;
+    } else if (shape === 'sphere') {
+      const r = getVal('param-r');
+      volume = (4 / 3) * Math.PI * r * r * r;
+    } else if (shape === 'cone') {
+      const r = getVal('param-r');
+      const h = getVal('param-h');
+      volume = (1 / 3) * Math.PI * r * r * h;
+    }
+
+    const unitLabels = { m: 'м³', cm: 'см³', mm: 'мм³' };
+    const toCubicMeters = { m: 1, cm: 1e-6, mm: 1e-9 };
+    const cubicM = volume * toCubicMeters[unit];
+    const liters = cubicM * 1000;
+
+    document.getElementById('result').textContent =
+      `${volume.toLocaleString('ru-RU', { maximumFractionDigits: 4 })} ${unitLabels[unit]}`;
+
+    document.getElementById('result-extra').textContent = unit === 'm'
+      ? `В литрах: ${liters.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} л`
+      : `В литрах: ${liters.toLocaleString('ru-RU', { maximumFractionDigits: 4 })} л · В м³: ${cubicM.toLocaleString('ru-RU', { maximumFractionDigits: 6 })} м³`;
+  }
+
+  updateFields();
+  calculate();
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' (' + extra + ')' : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/volume.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

@@ -1,0 +1,175 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор процентов — CalcHub</title>
+  <meta name="description" content="Все виды расчётов с процентами">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>％ Калькулятор процентов</h1>
+      <p class="calc-subtitle">Все виды расчётов с процентами</p>
+
+      <div class="form-group">
+        <label for="mode">Тип расчёта</label>
+        <select id="mode" onchange="updateLabels(); calculate();">
+          <option value="of">Сколько составляет P% от числа X</option>
+          <option value="share">Сколько % составляет число A от числа B</option>
+          <option value="add">Прибавить P% к числу X</option>
+          <option value="sub">Вычесть P% из числа X</option>
+          <option value="diff">На сколько % изменилось число (от A к B)</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="val1" id="label1">Процент (P), %</label>
+          <input type="number" id="val1" value="15" step="any" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="val2" id="label2">Число (X)</label>
+          <input type="number" id="val2" value="1000" step="any" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="result-block">
+        <div class="result-label">Результат</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>
+        Калькулятор поддерживает пять базовых операций с процентами:<br>
+        • <b>Процент от числа:</b> <code>X × P / 100</code><br>
+        • <b>Доля числа в процентах:</b> <code>(A / B) × 100%</code><br>
+        • <b>Прибавление/вычитание процента:</b> <code>X × (1 ± P / 100)</code><br>
+        • <b>Процентное изменение от A к B:</b> <code>((B − A) / |A|) × 100%</code>
+      </p>
+    </div>
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Для расчёта наценок, скидок и НДС удобно сначала вычислить базовую долю, а затем добавить или вычесть процент. Если вы сравниваете цены до и после акции, выберите режим «На сколько % изменилось число».
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  function fmt(num) {
+    return Number(num).toLocaleString('ru-RU', { maximumFractionDigits: 6 });
+  }
+
+  function updateLabels() {
+    const mode = document.getElementById('mode').value;
+    const l1 = document.getElementById('label1');
+    const l2 = document.getElementById('label2');
+    if (mode === 'of') {
+      l1.textContent = 'Процент (P), %';
+      l2.textContent = 'Число (X)';
+    } else if (mode === 'share') {
+      l1.textContent = 'Число A (часть)';
+      l2.textContent = 'Число B (целое)';
+    } else if (mode === 'add' || mode === 'sub') {
+      l1.textContent = 'Процент (P), %';
+      l2.textContent = 'Исходное число (X)';
+    } else if (mode === 'diff') {
+      l1.textContent = 'Начальное число (A)';
+      l2.textContent = 'Конечное число (B)';
+    }
+  }
+
+  function calculate() {
+    const mode = document.getElementById('mode').value;
+    const v1 = parseFloat(document.getElementById('val1').value) || 0;
+    const v2 = parseFloat(document.getElementById('val2').value) || 0;
+    const resEl = document.getElementById('result');
+    const extraEl = document.getElementById('result-extra');
+
+    if (mode === 'of') {
+      const res = v2 * (v1 / 100);
+      resEl.textContent = fmt(res);
+      extraEl.textContent = `${fmt(v1)}% от ${fmt(v2)} = ${fmt(res)}`;
+    } else if (mode === 'share') {
+      if (v2 === 0) {
+        resEl.textContent = 'Ошибка';
+        extraEl.textContent = 'Число B не может быть равно 0';
+        return;
+      }
+      const res = (v1 / v2) * 100;
+      resEl.textContent = fmt(res) + '%';
+      extraEl.textContent = `${fmt(v1)} составляет ${fmt(res)}% от ${fmt(v2)}`;
+    } else if (mode === 'add') {
+      const delta = v2 * (v1 / 100);
+      const res = v2 + delta;
+      resEl.textContent = fmt(res);
+      extraEl.textContent = `${fmt(v2)} + ${fmt(v1)}% (+${fmt(delta)}) = ${fmt(res)}`;
+    } else if (mode === 'sub') {
+      const delta = v2 * (v1 / 100);
+      const res = v2 - delta;
+      resEl.textContent = fmt(res);
+      extraEl.textContent = `${fmt(v2)} − ${fmt(v1)}% (−${fmt(delta)}) = ${fmt(res)}`;
+    } else if (mode === 'diff') {
+      if (v1 === 0) {
+        resEl.textContent = 'Ошибка';
+        extraEl.textContent = 'Начальное число A не может быть равно 0';
+        return;
+      }
+      const diff = v2 - v1;
+      const pct = (diff / Math.abs(v1)) * 100;
+      const sign = pct > 0 ? '+' : '';
+      resEl.textContent = sign + fmt(pct) + '%';
+      extraEl.textContent = `Абсолютная разница: ${diff > 0 ? '+' : ''}${fmt(diff)}`;
+    }
+  }
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' ' + extra : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+
+  updateLabels();
+  calculate();
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/percentage.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

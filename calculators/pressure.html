@@ -1,0 +1,167 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Конвертер давления — CalcHub</title>
+  <meta name="description" content="Паскали, бары, атмосферы, PSI и мм.рт.ст.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>🌀 Конвертер давления</h1>
+      <p class="calc-subtitle">Паскали, бары, атмосферы, PSI и мм.рт.ст.</p>
+
+      <div class="form-group">
+        <label for="val">Давление</label>
+        <input type="number" id="val" value="2.2" step="any" oninput="calculate()">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="fromUnit">Из единицы</label>
+          <select id="fromUnit" onchange="calculate()">
+            <option value="pa">Паскали (Па)</option>
+            <option value="kpa">Килопаскали (кПа)</option>
+            <option value="mpa">Мегапаскали (МПа)</option>
+            <option value="bar" selected>Бары (bar)</option>
+            <option value="atm">Физические атмосферы (атм)</option>
+            <option value="at">Технические атмосферы (ат / кгс/см²)</option>
+            <option value="psi">Фунт на кв. дюйм (PSI)</option>
+            <option value="mmhg">Миллиметры рт. ст. (мм рт. ст.)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="toUnit">В единицу</label>
+          <select id="toUnit" onchange="calculate()">
+            <option value="pa">Паскали (Па)</option>
+            <option value="kpa">Килопаскали (кПа)</option>
+            <option value="mpa">Мегапаскали (МПа)</option>
+            <option value="bar">Бары (bar)</option>
+            <option value="atm">Физические атмосферы (атм)</option>
+            <option value="at">Технические атмосферы (ат / кгс/см²)</option>
+            <option value="psi" selected>Фунт на кв. дюйм (PSI)</option>
+            <option value="mmhg">Миллиметры рт. ст. (мм рт. ст.)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="text-center">
+        <button type="button" class="btn btn-secondary" onclick="swapUnits()">⇄ Поменять местами</button>
+      </div>
+
+      <div class="result-block">
+        <div class="result-label">Результат</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>Все значения переводятся через базовую единицу СИ — Паскаль (<code>Па</code>). Соотношения: <code>1 бар = 100 000 Па</code>, <code>1 атм = 101 325 Па</code>, <code>1 ат (кгс/см²) = 98 066,5 Па</code>, <code>1 PSI ≈ 6 894,76 Па</code>, <code>1 мм рт. ст. ≈ 133,322 Па</code>.</p>
+    </div>
+
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Подсказка для водителей: типичное давление в шинах <code>2,2 бар ≈ 31,9 PSI ≈ 220 кПа</code>. Атмосферная норма на уровне моря — <code>760 мм рт. ст. = 1013,25 гПа (мбар)</code>.
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  const UNITS = {
+    pa:   { factor: 1,                  short: 'Па' },
+    kpa:  { factor: 1000,               short: 'кПа' },
+    mpa:  { factor: 1000000,            short: 'МПа' },
+    bar:  { factor: 100000,             short: 'бар' },
+    atm:  { factor: 101325,             short: 'атм' },
+    at:   { factor: 98066.5,            short: 'ат' },
+    psi:  { factor: 6894.757293168361,  short: 'PSI' },
+    mmhg: { factor: 133.322387415,      short: 'мм рт. ст.' }
+  };
+
+  function formatNumber(num) {
+    if (!isFinite(num)) return '—';
+    if (Math.abs(num) === 0) return '0';
+    const abs = Math.abs(num);
+    if (abs >= 1e12 || (abs < 1e-6 && abs > 0)) {
+      return num.toExponential(6).replace('.', ',');
+    }
+    const clean = Number(num.toPrecision(10));
+    return clean.toLocaleString('ru-RU', { maximumFractionDigits: 6 });
+  }
+
+  function swapUnits() {
+    const from = document.getElementById('fromUnit');
+    const to = document.getElementById('toUnit');
+    const tmp = from.value;
+    from.value = to.value;
+    to.value = tmp;
+    calculate();
+  }
+
+  function calculate() {
+    const val = parseFloat(document.getElementById('val').value) || 0;
+    const fromKey = document.getElementById('fromUnit').value;
+    const toKey = document.getElementById('toUnit').value;
+
+    const pa = val * UNITS[fromKey].factor;
+    const out = pa / UNITS[toKey].factor;
+    const oneRatio = UNITS[fromKey].factor / UNITS[toKey].factor;
+
+    document.getElementById('result').textContent =
+      `${formatNumber(out)} ${UNITS[toKey].short}`;
+
+    document.getElementById('result-extra').innerHTML =
+      `1 ${UNITS[fromKey].short} = ${formatNumber(oneRatio)} ${UNITS[toKey].short}<br>` +
+      `<strong>${formatNumber(pa / 1000)} кПа</strong> · <strong>${formatNumber(pa / 100000)} бар</strong> · <strong>${formatNumber(pa / 133.322387415)} мм рт. ст.</strong>`;
+  }
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' (' + extra + ')' : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+
+  calculate();
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/pressure.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

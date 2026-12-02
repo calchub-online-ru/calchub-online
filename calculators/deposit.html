@@ -1,0 +1,170 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор вкладов — CalcHub</title>
+  <meta name="description" content="Узнайте доход по вкладу с учётом капитализации процентов">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>🏦 Калькулятор вкладов</h1>
+      <p class="calc-subtitle">Узнайте доход по вкладу с учётом капитализации процентов</p>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="amount">Сумма вклада (₽)</label>
+          <input type="number" id="amount" value="300000" min="0" step="10000" placeholder="300000" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="months">Срок вклада (месяцев)</label>
+          <input type="number" id="months" value="12" min="1" step="1" placeholder="12" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="rate">Процентная ставка (% годовых)</label>
+          <input type="number" id="rate" value="18" min="0" step="0.1" placeholder="18" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="cap">Капитализация процентов</label>
+          <select id="cap" onchange="calculate()">
+            <option value="monthly" selected>Ежемесячная</option>
+            <option value="quarterly">Ежеквартальная</option>
+            <option value="yearly">Ежегодная</option>
+            <option value="none">Без капитализации (в конце срока)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="monthly-add">Ежемесячное пополнение (₽)</label>
+        <input type="number" id="monthly-add" value="0" min="0" step="1000" placeholder="0" oninput="calculate()">
+      </div>
+
+      <div class="result-block">
+        <div class="result-label">Итоговая сумма на вкладе</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>
+        Без капитализации проценты рассчитываются только на сумму вложений: <code>Доход = Сумма × (Ставка / 100) × (Месяцы / 12)</code>.
+        При капитализации начисленные за период проценты прибавляются к телу вклада, и в следующем периоде проценты начисляются уже на увеличенную сумму:
+        <code>Итог = Сумма × (1 + Ставка / (100 × k))^(k × лет)</code>, где <code>k</code> — число капитализаций в год (12, 4 или 1). Пополнения учитываются в конце каждого месяца.
+      </p>
+    </div>
+
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Чтобы оценить реальную доходность сбережений за вычетом роста цен, сравните процент по вкладу с уровнем инфляции в <a href="inflation.html">калькуляторе инфляции</a>.
+      </div>
+    </div>
+
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  function fmt(num) {
+    return num.toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  }
+
+  function calculate() {
+    const amount = Math.max(0, parseFloat(document.getElementById('amount').value) || 0);
+    const months = Math.max(0, parseInt(document.getElementById('months').value, 10) || 0);
+    const rate = Math.max(0, parseFloat(document.getElementById('rate').value) || 0);
+    const cap = document.getElementById('cap').value;
+    const monthlyAdd = Math.max(0, parseFloat(document.getElementById('monthly-add').value) || 0);
+
+    const resultEl = document.getElementById('result');
+    const extraEl = document.getElementById('result-extra');
+
+    if (months <= 0 || (amount <= 0 && monthlyAdd <= 0)) {
+      resultEl.textContent = '—';
+      extraEl.textContent = 'Укажите сумму и срок вклада';
+      return;
+    }
+
+    const monthlyRate = rate / 100 / 12;
+    const capInterval = cap === 'monthly' ? 1 : cap === 'quarterly' ? 3 : cap === 'yearly' ? 12 : 0;
+
+    let principal = amount;
+    let totalInvested = amount;
+    let uncapInterest = 0;
+    let totalInterest = 0;
+
+    for (let m = 1; m <= months; m++) {
+      const monthInterest = principal * monthlyRate;
+      uncapInterest += monthInterest;
+      totalInterest += monthInterest;
+
+      if (capInterval > 0 && m % capInterval === 0) {
+        principal += uncapInterest;
+        uncapInterest = 0;
+      }
+
+      if (monthlyAdd > 0) {
+        principal += monthlyAdd;
+        totalInvested += monthlyAdd;
+      }
+    }
+
+    const finalSum = principal + uncapInterest;
+    const effectiveRate = totalInvested > 0 ? (totalInterest / totalInvested) * (12 / months) * 100 : 0;
+
+    resultEl.textContent = fmt(finalSum) + ' ₽';
+    extraEl.textContent =
+      'Начислено процентов: +' + fmt(totalInterest) + ' ₽ | Ваши вложения: ' + fmt(totalInvested) + ' ₽ | Доходность: ' + fmt(effectiveRate) + '% годовых';
+  }
+
+  calculate();
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' ' + extra : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/deposit.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

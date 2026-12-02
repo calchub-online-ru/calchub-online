@@ -1,0 +1,158 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор переплаты — CalcHub</title>
+  <meta name="description" content="Общая переплата и стоимость кредита">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>💸 Калькулятор переплаты</h1>
+      <p class="calc-subtitle">Общая переплата и стоимость кредита</p>
+      <div class="form-group">
+        <label for="amount">Сумма кредита (₽)</label>
+        <input type="number" id="amount" value="1000000" min="0" step="10000" oninput="calculate()">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="rate">Процентная ставка (% годовых)</label>
+          <input type="number" id="rate" value="18" min="0" max="200" step="0.1" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="term">Срок кредита</label>
+          <input type="number" id="term" value="36" min="1" max="600" step="1" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="termUnit">Единица срока</label>
+          <select id="termUnit" onchange="calculate()">
+            <option value="months" selected>Месяцев</option>
+            <option value="years">Лет</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="paymentType">Тип платежей</label>
+        <select id="paymentType" onchange="calculate()">
+          <option value="annuity" selected>Аннуитетный (равными долями)</option>
+          <option value="diff">Дифференцированный (убывающий)</option>
+        </select>
+      </div>
+      <div class="result-block">
+        <div class="result-label">Переплата по кредиту</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>При <strong>аннуитетной схеме</strong> ежемесячный платёж постоянен и вычисляется по формуле <code>П = S × (r × (1 + r)^n) / ((1 + r)^n − 1)</code>, где <code>S</code> — сумма кредита, <code>r</code> — месячная ставка (годовая / 12 / 100), <code>n</code> — срок в месяцах. Переплата равна <code>П × n − S</code>. При <strong>дифференцированной схеме</strong> тело долга погашается равными частями <code>S / n</code>, а проценты начисляются на остаток: общая переплата равна <code>S × r × (n + 1) / 2</code>.</p>
+    </div>
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Даже небольшое снижение ставки на 1–2% или сокращение срока кредита существенно уменьшает итоговую переплату. Попробуйте рассчитать выгоду от досрочного внесения средств.
+        <br>
+        <a href="early-repayment.html" class="widget-cta">Рассчитать досрочное погашение →</a>
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  function fmt(num) {
+    return Math.round(num).toLocaleString('ru-RU');
+  }
+
+  function calculate() {
+    const amount = parseFloat(document.getElementById('amount').value) || 0;
+    const rate = parseFloat(document.getElementById('rate').value) || 0;
+    const termRaw = parseInt(document.getElementById('term').value, 10) || 0;
+    const termUnit = document.getElementById('termUnit').value;
+    const paymentType = document.getElementById('paymentType').value;
+
+    const months = termUnit === 'years' ? termRaw * 12 : termRaw;
+    const resultEl = document.getElementById('result');
+    const extraEl = document.getElementById('result-extra');
+
+    if (amount <= 0 || months <= 0) {
+      resultEl.textContent = '—';
+      extraEl.textContent = 'Введите сумму и срок кредита больше нуля';
+      return;
+    }
+
+    const r = rate / 100 / 12;
+    let total = 0;
+    let overpayment = 0;
+    let paymentText = '';
+
+    if (r === 0) {
+      total = amount;
+      overpayment = 0;
+      paymentText = fmt(amount / months) + ' ₽/мес';
+    } else if (paymentType === 'annuity') {
+      const factor = Math.pow(1 + r, months);
+      const pmt = amount * (r * factor) / (factor - 1);
+      total = pmt * months;
+      overpayment = total - amount;
+      paymentText = fmt(pmt) + ' ₽/мес';
+    } else {
+      overpayment = amount * r * (months + 1) / 2;
+      total = amount + overpayment;
+      const principal = amount / months;
+      const firstPmt = principal + amount * r;
+      const lastPmt = principal + principal * r;
+      paymentText = fmt(firstPmt) + ' — ' + fmt(lastPmt) + ' ₽/мес';
+    }
+
+    const overPct = ((overpayment / amount) * 100).toFixed(1).replace('.', ',');
+    resultEl.textContent = fmt(overpayment) + ' ₽';
+    extraEl.textContent = `Общая стоимость: ${fmt(total)} ₽ (+${overPct}%) · Платёж: ${paymentText}`;
+  }
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' ' + extra : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+
+  calculate();
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/overpayment.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

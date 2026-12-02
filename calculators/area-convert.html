@@ -1,0 +1,170 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Конвертер площади — CalcHub</title>
+  <meta name="description" content="Кв. метры, гектары, акры, кв. футы">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>🗺️ Конвертер площади</h1>
+      <p class="calc-subtitle">Кв. метры, гектары, акры, кв. футы</p>
+
+      <div class="form-group">
+        <label for="val">Площадь</label>
+        <input type="number" id="val" value="1000" step="any" oninput="calculate()">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="fromUnit">Из единицы</label>
+          <select id="fromUnit" onchange="calculate()">
+            <option value="cm2">Кв. сантиметры (см²)</option>
+            <option value="m2" selected>Кв. метры (м²)</option>
+            <option value="ar">Сотки / ары (а)</option>
+            <option value="ha">Гектары (га)</option>
+            <option value="km2">Кв. километры (км²)</option>
+            <option value="ft2">Кв. футы (ft²)</option>
+            <option value="yd2">Кв. ярды (yd²)</option>
+            <option value="acre">Акры (acre)</option>
+            <option value="mi2">Кв. мили (mi²)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="toUnit">В единицу</label>
+          <select id="toUnit" onchange="calculate()">
+            <option value="cm2">Кв. сантиметры (см²)</option>
+            <option value="m2">Кв. метры (м²)</option>
+            <option value="ar" selected>Сотки / ары (а)</option>
+            <option value="ha">Гектары (га)</option>
+            <option value="km2">Кв. километры (км²)</option>
+            <option value="ft2">Кв. футы (ft²)</option>
+            <option value="yd2">Кв. ярды (yd²)</option>
+            <option value="acre">Акры (acre)</option>
+            <option value="mi2">Кв. мили (mi²)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="text-center">
+        <button type="button" class="btn btn-secondary" onclick="swapUnits()">⇄ Поменять местами</button>
+      </div>
+
+      <div class="result-block">
+        <div class="result-label">Результат</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>Базовая единица — квадратный метр (<code>м²</code>). Основные соотношения: <code>1 сотка (ар) = 100 м²</code>, <code>1 гектар = 100 соток = 10 000 м²</code>, <code>1 акр = 4 046,856 м²</code>, <code>1 кв. фут = 0,09290304 м²</code>, <code>1 км² = 100 га = 1 000 000 м²</code>.</p>
+    </div>
+
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Для перевода линейных размеров участка или комнаты используйте <a href="length.html">конвертер длины</a>, а для расчёта ёмкостей и бассейнов — <a href="volume-convert.html">конвертер объёма</a>.
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  const UNITS = {
+    cm2:  { factor: 0.0001,         short: 'см²' },
+    m2:   { factor: 1,              short: 'м²' },
+    ar:   { factor: 100,            short: 'соток' },
+    ha:   { factor: 10000,          short: 'га' },
+    km2:  { factor: 1000000,        short: 'км²' },
+    ft2:  { factor: 0.09290304,     short: 'ft²' },
+    yd2:  { factor: 0.83612736,     short: 'yd²' },
+    acre: { factor: 4046.8564224,   short: 'акр.' },
+    mi2:  { factor: 2589988.110336, short: 'mi²' }
+  };
+
+  function formatNumber(num) {
+    if (!isFinite(num)) return '—';
+    if (Math.abs(num) === 0) return '0';
+    const abs = Math.abs(num);
+    if (abs >= 1e12 || (abs < 1e-6 && abs > 0)) {
+      return num.toExponential(6).replace('.', ',');
+    }
+    const clean = Number(num.toPrecision(10));
+    return clean.toLocaleString('ru-RU', { maximumFractionDigits: 6 });
+  }
+
+  function swapUnits() {
+    const from = document.getElementById('fromUnit');
+    const to = document.getElementById('toUnit');
+    const tmp = from.value;
+    from.value = to.value;
+    to.value = tmp;
+    calculate();
+  }
+
+  function calculate() {
+    const val = parseFloat(document.getElementById('val').value) || 0;
+    const fromKey = document.getElementById('fromUnit').value;
+    const toKey = document.getElementById('toUnit').value;
+
+    const m2 = val * UNITS[fromKey].factor;
+    const out = m2 / UNITS[toKey].factor;
+    const oneRatio = UNITS[fromKey].factor / UNITS[toKey].factor;
+
+    document.getElementById('result').textContent =
+      `${formatNumber(out)} ${UNITS[toKey].short}`;
+
+    document.getElementById('result-extra').innerHTML =
+      `1 ${UNITS[fromKey].short} = ${formatNumber(oneRatio)} ${UNITS[toKey].short}<br>` +
+      `<strong>${formatNumber(m2)} м²</strong> · <strong>${formatNumber(m2 / 10000)} га</strong> · <strong>${formatNumber(m2 / 0.09290304)} ft²</strong>`;
+  }
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' (' + extra + ')' : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+
+  calculate();
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/area-convert.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

@@ -1,0 +1,158 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Системы счисления — CalcHub</title>
+  <meta name="description" content="Перевод между двоичной, восьмеричной, десятичной и шестнадцатеричной">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>🔄 Системы счисления</h1>
+      <p class="calc-subtitle">Перевод между двоичной, восьмеричной, десятичной и шестнадцатеричной</p>
+
+      <div class="form-group">
+        <label for="num-input">Исходное число</label>
+        <input type="text" id="num-input" value="255" placeholder="Например: 255, FF, 101010" oninput="calculate()">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="from-base">Из системы</label>
+          <select id="from-base" onchange="calculate()">
+            <option value="2">Двоичная (BIN, 2)</option>
+            <option value="8">Восьмеричная (OCT, 8)</option>
+            <option value="10" selected>Десятичная (DEC, 10)</option>
+            <option value="16">Шестнадцатеричная (HEX, 16)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="to-base">В систему</label>
+          <select id="to-base" onchange="calculate()">
+            <option value="2">Двоичная (BIN, 2)</option>
+            <option value="8">Восьмеричная (OCT, 8)</option>
+            <option value="10">Десятичная (DEC, 10)</option>
+            <option value="16" selected>Шестнадцатеричная (HEX, 16)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="result-block">
+        <div class="result-label">Результат</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>
+        Перевод выполняется через позиционное разложение: сначала целое число из исходной системы с основанием <code>b</code> переводится в десятичную по сумме <code>∑ dᵢ · bⁱ</code>, а затем последовательным делением с остатком преобразуется в целевое основание (2, 8, 10 или 16). Поддерживаются отрицательные и очень большие целые числа.
+      </p>
+    </div>
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Каждая шестнадцатеричная цифра соответствует ровно 4 двоичным битам (тетраде), а восьмеричная — 3 битам. Это упрощает быстрый перевод цветов HEX, прав доступа <code>chmod</code> и битовых масок.
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  function parseBigIntBase(str, base) {
+    const clean = str.trim().replace(/\s+/g, '').toUpperCase();
+    if (!clean) return 0n;
+
+    let neg = false;
+    let digits = clean;
+    if (digits.startsWith('-')) {
+      neg = true;
+      digits = digits.slice(1);
+    } else if (digits.startsWith('+')) {
+      digits = digits.slice(1);
+    }
+
+    if (!digits) return null;
+
+    const alphabet = '0123456789ABCDEF'.slice(0, base);
+    const b = BigInt(base);
+    let acc = 0n;
+    for (let i = 0; i < digits.length; i++) {
+      const idx = alphabet.indexOf(digits[i]);
+      if (idx === -1) return null;
+      acc = acc * b + BigInt(idx);
+    }
+    return neg ? -acc : acc;
+  }
+
+  function formatBigIntBase(val, base) {
+    if (val === 0n) return '0';
+    const neg = val < 0n;
+    const str = (neg ? -val : val).toString(base).toUpperCase();
+    return neg ? '-' + str : str;
+  }
+
+  function calculate() {
+    const raw = document.getElementById('num-input').value;
+    const fromBase = parseInt(document.getElementById('from-base').value, 10);
+    const toBase = parseInt(document.getElementById('to-base').value, 10);
+    const resEl = document.getElementById('result');
+    const extraEl = document.getElementById('result-extra');
+
+    const num = parseBigIntBase(raw, fromBase);
+    if (num === null) {
+      resEl.textContent = 'Некорректный ввод';
+      extraEl.textContent = `Используйте только допустимые символы для системы счисления ${fromBase}`;
+      return;
+    }
+
+    resEl.textContent = formatBigIntBase(num, toBase);
+    extraEl.textContent = `BIN: ${formatBigIntBase(num, 2)} | OCT: ${formatBigIntBase(num, 8)} | DEC: ${formatBigIntBase(num, 10)} | HEX: ${formatBigIntBase(num, 16)}`;
+  }
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' ' + extra : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+
+  calculate();
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/number-base.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

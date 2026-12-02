@@ -1,0 +1,171 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор пропорций — CalcHub</title>
+  <meta name="description" content="Решение пропорций — найти неизвестный член">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>🔢 Калькулятор пропорций</h1>
+      <p class="calc-subtitle">Решение пропорций — найти неизвестный член</p>
+
+      <div class="form-group">
+        <label for="unknown">Неизвестный член пропорции (A : B = C : D)</label>
+        <select id="unknown" onchange="updateUnknown(); calculate();">
+          <option value="d" selected>Найти D (A : B = C : X)</option>
+          <option value="c">Найти C (A : B = X : D)</option>
+          <option value="b">Найти B (A : X = C : D)</option>
+          <option value="a">Найти A (X : B = C : D)</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="a">Член A</label>
+          <input type="number" id="a" value="2" step="any" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="b">Член B</label>
+          <input type="number" id="b" value="5" step="any" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="c">Член C</label>
+          <input type="number" id="c" value="8" step="any" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="d">Член D</label>
+          <input type="number" id="d" value="" placeholder="X" step="any" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="result-block">
+        <div class="result-label">Результат</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>
+        Пропорция <code>A : B = C : D</code> подчиняется основному свойству: произведение крайних членов равно произведению средних (<code>A × D = B × C</code>). Отсюда неизвестный член вычисляется перекрёстным умножением и делением:<br>
+        <code>D = (B × C) / A</code>, <code>C = (A × D) / B</code>, <code>B = (A × D) / C</code>, <code>A = (B × C) / D</code>.
+      </p>
+    </div>
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Пропорции незаменимы при пересчёте рецептов на другое количество порций, масштабировании чертежей, расчёте дозировок и конвертации величин по известному соотношению.
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  function fmt(num) {
+    return Number(num).toLocaleString('ru-RU', { maximumFractionDigits: 6 });
+  }
+
+  function updateUnknown() {
+    const unk = document.getElementById('unknown').value;
+    ['a', 'b', 'c', 'd'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (id === unk) {
+        el.disabled = true;
+        el.dataset.prev = el.value;
+        el.value = '';
+        el.placeholder = 'X (искомое)';
+      } else {
+        el.disabled = false;
+        if (!el.value && el.dataset.prev) el.value = el.dataset.prev;
+        if (!el.value) el.value = id === 'a' ? '2' : id === 'b' ? '5' : id === 'c' ? '8' : '20';
+        el.placeholder = '';
+      }
+    });
+  }
+
+  function calculate() {
+    const unk = document.getElementById('unknown').value;
+    const a = parseFloat(document.getElementById('a').value) || 0;
+    const b = parseFloat(document.getElementById('b').value) || 0;
+    const c = parseFloat(document.getElementById('c').value) || 0;
+    const d = parseFloat(document.getElementById('d').value) || 0;
+    const resEl = document.getElementById('result');
+    const extraEl = document.getElementById('result-extra');
+
+    let x = 0;
+    let formula = '';
+
+    if (unk === 'd') {
+      if (a === 0) { resEl.textContent = 'Ошибка'; extraEl.textContent = 'Член A не может быть равен 0'; return; }
+      x = (b * c) / a;
+      formula = `${fmt(a)} : ${fmt(b)} = ${fmt(c)} : ${fmt(x)}`;
+    } else if (unk === 'c') {
+      if (b === 0) { resEl.textContent = 'Ошибка'; extraEl.textContent = 'Член B не может быть равен 0'; return; }
+      x = (a * d) / b;
+      formula = `${fmt(a)} : ${fmt(b)} = ${fmt(x)} : ${fmt(d)}`;
+    } else if (unk === 'b') {
+      if (c === 0) { resEl.textContent = 'Ошибка'; extraEl.textContent = 'Член C не может быть равен 0'; return; }
+      x = (a * d) / c;
+      formula = `${fmt(a)} : ${fmt(x)} = ${fmt(c)} : ${fmt(d)}`;
+    } else if (unk === 'a') {
+      if (d === 0) { resEl.textContent = 'Ошибка'; extraEl.textContent = 'Член D не может быть равен 0'; return; }
+      x = (b * c) / d;
+      formula = `${fmt(x)} : ${fmt(b)} = ${fmt(c)} : ${fmt(d)}`;
+    }
+
+    resEl.textContent = `${unk.toUpperCase()} = ${fmt(x)}`;
+    extraEl.textContent = `Пропорция: ${formula}`;
+  }
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' ' + extra : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+
+  updateUnknown();
+  calculate();
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/proportion.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

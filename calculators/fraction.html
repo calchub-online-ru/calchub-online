@@ -1,0 +1,191 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор дробей — CalcHub</title>
+  <meta name="description" content="Сложение, вычитание, умножение и деление дробей">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>➗ Калькулятор дробей</h1>
+      <p class="calc-subtitle">Сложение, вычитание, умножение и деление дробей</p>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="n1">Числитель 1</label>
+          <input type="number" id="n1" value="1" step="1" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="d1">Знаменатель 1</label>
+          <input type="number" id="d1" value="2" step="1" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="op">Действие</label>
+        <select id="op" onchange="calculate()">
+          <option value="+">+ Сложение</option>
+          <option value="-">− Вычитание</option>
+          <option value="*">× Умножение</option>
+          <option value="/">÷ Деление</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="n2">Числитель 2</label>
+          <input type="number" id="n2" value="1" step="1" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="d2">Знаменатель 2</label>
+          <input type="number" id="d2" value="3" step="1" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="result-block">
+        <div class="result-label">Результат</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>
+        Для сложения и вычитания дроби приводятся к общему знаменателю: <code>a/b ± c/d = (a·d ± c·b) / (b·d)</code>. При умножении перемножаются числители и знаменатели: <code>(a·c) / (b·d)</code>. При делении первая дробь умножается на перевёрнутую вторую: <code>(a·d) / (b·c)</code>. Итоговая дробь автоматически сокращается на наибольший общий делитель (НОД) по алгоритму Евклида.
+      </p>
+    </div>
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Для работы со смешанными дробями (например, 2 ½) переведите их в неправильную дробь: умножьте целую часть на знаменатель и прибавьте числитель (<code>2×2 + 1 = 5/2</code>).
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  function gcd(a, b) {
+    a = Math.abs(a);
+    b = Math.abs(b);
+    while (b !== 0) {
+      const t = b;
+      b = a % b;
+      a = t;
+    }
+    return a || 1;
+  }
+
+  function calculate() {
+    const n1 = parseInt(document.getElementById('n1').value, 10) || 0;
+    const d1 = parseInt(document.getElementById('d1').value, 10) || 0;
+    const n2 = parseInt(document.getElementById('n2').value, 10) || 0;
+    const d2 = parseInt(document.getElementById('d2').value, 10) || 0;
+    const op = document.getElementById('op').value;
+
+    const resEl = document.getElementById('result');
+    const extraEl = document.getElementById('result-extra');
+
+    if (d1 === 0 || d2 === 0) {
+      resEl.textContent = 'Ошибка';
+      extraEl.textContent = 'Знаменатель не может быть равен 0';
+      return;
+    }
+
+    let num = 0;
+    let den = 1;
+
+    if (op === '+') {
+      num = n1 * d2 + n2 * d1;
+      den = d1 * d2;
+    } else if (op === '-') {
+      num = n1 * d2 - n2 * d1;
+      den = d1 * d2;
+    } else if (op === '*') {
+      num = n1 * n2;
+      den = d1 * d2;
+    } else if (op === '/') {
+      if (n2 === 0) {
+        resEl.textContent = 'Ошибка';
+        extraEl.textContent = 'Деление на ноль невозможно';
+        return;
+      }
+      num = n1 * d2;
+      den = d1 * n2;
+    }
+
+    if (den < 0) {
+      num = -num;
+      den = -den;
+    }
+
+    if (num === 0) {
+      resEl.textContent = '0';
+      extraEl.textContent = 'Десятичное значение: 0';
+      return;
+    }
+
+    const divisor = gcd(num, den);
+    const sNum = num / divisor;
+    const sDen = den / divisor;
+
+    const fracStr = sDen === 1 ? String(sNum) : `${sNum}/${sDen}`;
+    resEl.textContent = fracStr;
+
+    const decimal = (sNum / sDen).toLocaleString('ru-RU', { maximumFractionDigits: 6 });
+    let mixed = '';
+    if (Math.abs(sNum) > sDen && sDen !== 1) {
+      const sign = sNum < 0 ? '−' : '';
+      const whole = Math.floor(Math.abs(sNum) / sDen);
+      const rem = Math.abs(sNum) % sDen;
+      mixed = ` | Смешанная дробь: ${sign}${whole} ${rem}/${sDen}`;
+    }
+    extraEl.textContent = `Десятичная запись: ${decimal}${mixed}`;
+  }
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' ' + extra : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+
+  calculate();
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/fraction.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

@@ -1,0 +1,171 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор обоев — CalcHub</title>
+  <meta name="description" content="Сколько рулонов обоев нужно на комнату">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>🎨 Калькулятор обоев</h1>
+      <p class="calc-subtitle">Сколько рулонов обоев нужно на комнату</p>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="length">Длина комнаты (м)</label>
+          <input type="number" id="length" value="5" min="0" step="0.1" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="width">Ширина комнаты (м)</label>
+          <input type="number" id="width" value="4" min="0" step="0.1" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="height">Высота стен (м)</label>
+          <input type="number" id="height" value="2.7" min="0" step="0.05" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="roll-length">Длина рулона (м)</label>
+          <input type="number" id="roll-length" value="10.05" min="0" step="0.05" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="roll-width">Ширина рулона (м)</label>
+          <input type="number" id="roll-width" value="1.06" min="0" step="0.01" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="rapport">Подгонка рисунка / раппорт (см)</label>
+          <input type="number" id="rapport" value="0" min="0" step="1" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="openings">Площадь окон и дверей (м²)</label>
+          <input type="number" id="openings" value="3.5" min="0" step="0.1" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="result-block">
+        <div class="result-label">Результат</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>Расчёт ведётся по целым полосам, а не просто делением площадей — именно так клеят обои на практике. Из периметра комнаты <code>2 × (L + W)</code> вычитается эквивалентная ширина проёмов, затем определяется число полос <code>N = ⌈P_эфф / W_рул⌉</code>. Длина одной полосы учитывает высоту потолка, технологический припуск 5 см и раппорт рисунка. Далее вычисляется, сколько целых полос выходит из одного рулона, и итоговое число рулонов.</p>
+    </div>
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Совет мастера: покупайте рулоны из одной партии (совпадающий номер партии на этикетке) и берите на 1 рулон больше при сложном рисунке или большом числе углов.
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  function pluralize(n, forms) {
+    const abs = Math.abs(n) % 100;
+    const n1 = abs % 10;
+    if (abs > 10 && abs < 20) return forms[2];
+    if (n1 > 1 && n1 < 5) return forms[1];
+    if (n1 === 1) return forms[0];
+    return forms[2];
+  }
+
+  function getNum(id) {
+    const v = parseFloat(document.getElementById(id).value);
+    return isNaN(v) || v < 0 ? 0 : v;
+  }
+
+  function calculate() {
+    const L = getNum('length');
+    const W = getNum('width');
+    const H = getNum('height');
+    const rollL = getNum('roll-length');
+    const rollW = getNum('roll-width');
+    const rapportCm = getNum('rapport');
+    const openings = getNum('openings');
+
+    if (L <= 0 || W <= 0 || H <= 0 || rollL <= 0 || rollW <= 0) {
+      document.getElementById('result').textContent = '—';
+      document.getElementById('result-extra').textContent = 'Введите положительные размеры комнаты и рулона';
+      return;
+    }
+
+    const perimeter = 2 * (L + W);
+    const totalWallArea = perimeter * H;
+    const netArea = Math.max(0, totalWallArea - openings);
+    const effectivePerimeter = netArea / H;
+    const totalStrips = Math.ceil(effectivePerimeter / rollW);
+
+    const rapportM = rapportCm / 100;
+    const stripHeight = H + 0.05 + rapportM;
+    const stripsPerRoll = Math.floor(rollL / stripHeight);
+
+    if (stripsPerRoll < 1) {
+      document.getElementById('result').textContent = 'Рулон короче высоты стены';
+      document.getElementById('result-extra').textContent =
+        `Нужная длина полосы (${stripHeight.toFixed(2)} м) больше длины рулона (${rollL.toFixed(2)} м)`;
+      return;
+    }
+
+    const rolls = Math.ceil(totalStrips / stripsPerRoll);
+
+    document.getElementById('result').textContent =
+      `${rolls.toLocaleString('ru-RU')} ${pluralize(rolls, ['рулон', 'рулона', 'рулонов'])}`;
+
+    document.getElementById('result-extra').textContent =
+      `Площадь поклейки: ${netArea.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} м² · Полос нужно: ${totalStrips} · Полос в 1 рулоне: ${stripsPerRoll}`;
+  }
+
+  calculate();
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' (' + extra + ')' : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/wallpaper.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

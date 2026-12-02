@@ -1,0 +1,153 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор времени — CalcHub</title>
+  <meta name="description" content="Сложение и вычитание часов, минут и секунд">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>⏱️ Калькулятор времени</h1>
+      <p class="calc-subtitle">Сложение и вычитание часов, минут и секунд</p>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="h1">Часы 1</label>
+          <input type="number" id="h1" value="2" min="0" step="1" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="m1">Минуты 1</label>
+          <input type="number" id="m1" value="45" min="0" step="1" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="s1">Секунды 1</label>
+          <input type="number" id="s1" value="30" min="0" step="1" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="op">Операция</label>
+        <select id="op" onchange="calculate()">
+          <option value="+" selected>+ Сложить интервалы</option>
+          <option value="-">− Вычесть второй из первого</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="h2">Часы 2</label>
+          <input type="number" id="h2" value="1" min="0" step="1" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="m2">Минуты 2</label>
+          <input type="number" id="m2" value="35" min="0" step="1" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="s2">Секунды 2</label>
+          <input type="number" id="s2" value="50" min="0" step="1" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="result-block">
+        <div class="result-label">Результат</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>
+        Оба временных интервала переводятся в секунды по формуле <code>T = Ч × 3600 + М × 60 + С</code>. После сложения или вычитания итоговое количество секунд раскладывается обратно на часы, минуты и секунды: <code>Ч = ⌊T / 3600⌋</code>, <code>М = ⌊(T mod 3600) / 60⌋</code>, <code>С = T mod 60</code>.
+      </p>
+    </div>
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Удобно использовать для подсчёта отработанных часов, хронометража видеомонтажа, времени тренировок и суммирования длительности аудиозаписей.
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  function pad(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function calculate() {
+    const h1 = parseInt(document.getElementById('h1').value, 10) || 0;
+    const m1 = parseInt(document.getElementById('m1').value, 10) || 0;
+    const s1 = parseInt(document.getElementById('s1').value, 10) || 0;
+
+    const h2 = parseInt(document.getElementById('h2').value, 10) || 0;
+    const m2 = parseInt(document.getElementById('m2').value, 10) || 0;
+    const s2 = parseInt(document.getElementById('s2').value, 10) || 0;
+
+    const op = document.getElementById('op').value;
+
+    const t1 = h1 * 3600 + m1 * 60 + s1;
+    const t2 = h2 * 3600 + m2 * 60 + s2;
+    const total = op === '+' ? t1 + t2 : t1 - t2;
+
+    const sign = total < 0 ? '−' : '';
+    const abs = Math.abs(total);
+    const hours = Math.floor(abs / 3600);
+    const mins = Math.floor((abs % 3600) / 60);
+    const secs = abs % 60;
+
+    document.getElementById('result').textContent = `${sign}${hours} ч ${pad(mins)} мин ${pad(secs)} сек`;
+
+    const totalHours = (total / 3600).toLocaleString('ru-RU', { maximumFractionDigits: 3 });
+    const totalMins = (total / 60).toLocaleString('ru-RU', { maximumFractionDigits: 2 });
+    const totalSecs = total.toLocaleString('ru-RU');
+    document.getElementById('result-extra').textContent =
+      `Формат ЧЧ:ММ:СС: ${sign}${pad(hours)}:${pad(mins)}:${pad(secs)} | Всего: ${totalHours} ч / ${totalMins} мин / ${totalSecs} сек`;
+  }
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' ' + extra : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+
+  calculate();
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/time.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

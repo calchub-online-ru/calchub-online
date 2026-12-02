@@ -1,0 +1,239 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор растаможки — CalcHub</title>
+  <meta name="description" content="Примерная стоимость растаможки автомобиля">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>🛃 Калькулятор растаможки</h1>
+      <p class="calc-subtitle">Примерная стоимость растаможки автомобиля</p>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="price">Стоимость авто (EUR)</label>
+          <input type="number" id="price" value="15000" min="0" step="100" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="eurRate">Курс евро (₽)</label>
+          <input type="number" id="eurRate" value="100" min="1" step="0.5" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="volume">Объём двигателя (см³)</label>
+          <input type="number" id="volume" value="2000" min="0" step="50" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="age">Возраст автомобиля</label>
+          <select id="age" onchange="calculate()">
+            <option value="under3">До 3 лет</option>
+            <option value="3to5" selected>От 3 до 5 лет</option>
+            <option value="over5">Старше 5 лет</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="fuel">Тип двигателя</label>
+          <select id="fuel" onchange="toggleFuel()">
+            <option value="petrol" selected>Бензин</option>
+            <option value="diesel">Дизель</option>
+            <option value="electric">Электромобиль</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="importer">Цель ввоза</label>
+          <select id="importer" onchange="calculate()">
+            <option value="personal" selected>Для себя (физлицо)</option>
+            <option value="commercial">Коммерческий / перепродажа</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="result-block">
+        <div class="result-label">Итоговая стоимость растаможки</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>Расчёт выполняется по единым таможенным ставкам ЕАЭС для физических лиц с учётом возраста и объёма двигателя (<code>см³</code>). Для автомобилей младше 3 лет пошлина рассчитывается как процент от стоимости (48–54%), но не ниже минимальной ставки за <code>1 см³</code>. Для авто от 3 до 5 лет и старше 5 лет применяются фиксированные ставки в евро за каждый кубический сантиметр (например, <code>2,7 €/см³</code> для 1801–2300 см³ от 3 до 5 лет). К пошлине прибавляются таможенный сбор (зависит от рублёвой оценки авто) и ориентировочный утилизационный сбор (льготный для личного пользования до 3 л или повышенный для свыше 3 л / коммерческого ввоза). Для электромобилей учитывается пошлина 15% и НДС 20%.</p>
+    </div>
+
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Планируете покупку и перегон авто? Не забудьте заложить бюджет на ОСАГО, оформление СБКТС/ЭПТС и дорогу — рассчитать расходы на топливо поможет наш <a href="trip-cost.html">калькулятор стоимости поездки</a>.
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  function toggleFuel() {
+    const fuel = document.getElementById('fuel').value;
+    const volumeInput = document.getElementById('volume');
+    volumeInput.disabled = (fuel === 'electric');
+    calculate();
+  }
+
+  function getCustomsFeeRub(priceRub) {
+    if (priceRub <= 0) return 0;
+    if (priceRub <= 200000) return 775;
+    if (priceRub <= 450000) return 1550;
+    if (priceRub <= 1200000) return 3100;
+    if (priceRub <= 2700000) return 8530;
+    if (priceRub <= 4200000) return 12000;
+    if (priceRub <= 5500000) return 15500;
+    if (priceRub <= 7000000) return 20000;
+    if (priceRub <= 10000000) return 23000;
+    return 30000;
+  }
+
+  function getDutyEur(priceEur, volume, age, fuel) {
+    if (fuel === 'electric') {
+      const duty = priceEur * 0.15;
+      const vat = (priceEur + duty) * 0.20;
+      return { dutyEur: duty + vat, note: 'пошлина 15% + НДС 20%' };
+    }
+
+    if (volume <= 0) return { dutyEur: 0, note: 'укажите объём двигателя' };
+
+    if (age === 'under3') {
+      let pct = 0.48;
+      let minPerCc = 3.5;
+      if (priceEur <= 8500) { pct = 0.54; minPerCc = 2.5; }
+      else if (priceEur <= 16700) { pct = 0.48; minPerCc = 3.5; }
+      else if (priceEur <= 42300) { pct = 0.48; minPerCc = 5.5; }
+      else if (priceEur <= 84500) { pct = 0.48; minPerCc = 7.5; }
+      else if (priceEur <= 169000) { pct = 0.48; minPerCc = 15.0; }
+      else { pct = 0.48; minPerCc = 20.0; }
+
+      const byPrice = priceEur * pct;
+      const byVol = volume * minPerCc;
+      return {
+        dutyEur: Math.max(byPrice, byVol),
+        note: byPrice >= byVol
+          ? `${(pct * 100).toFixed(0)}% от стоимости`
+          : `${minPerCc} €/см³`
+      };
+    }
+
+    if (age === '3to5') {
+      let rate = 3.6;
+      if (volume <= 1000) rate = 1.5;
+      else if (volume <= 1500) rate = 1.7;
+      else if (volume <= 1800) rate = 2.5;
+      else if (volume <= 2300) rate = 2.7;
+      else if (volume <= 3000) rate = 3.0;
+      return { dutyEur: volume * rate, note: `${rate} €/см³` };
+    }
+
+    // over5
+    let rate = 5.7;
+    if (volume <= 1000) rate = 3.0;
+    else if (volume <= 1500) rate = 3.2;
+    else if (volume <= 1800) rate = 3.5;
+    else if (volume <= 2300) rate = 4.8;
+    else if (volume <= 3000) rate = 5.0;
+    return { dutyEur: volume * rate, note: `${rate} €/см³` };
+  }
+
+  function getUtilFeeRub(volume, age, fuel, importer) {
+    const base = 20000;
+    if (fuel === 'electric') {
+      if (importer === 'personal') return age === 'under3' ? base * 0.17 : base * 0.26;
+      return age === 'under3' ? 667400 : 1174000;
+    }
+    if (importer === 'personal' && volume <= 3000) {
+      return age === 'under3' ? base * 0.17 : base * 0.26;
+    }
+    // Коммерческий или > 3.0 л (ориентировочные коэффициенты)
+    if (volume <= 1000) return age === 'under3' ? 180200 : 460000;
+    if (volume <= 2000) return age === 'under3' ? 667400 : 1174000;
+    if (volume <= 3000) return age === 'under3' ? 1875400 : 2839400;
+    if (volume <= 3500) return age === 'under3' ? 2153400 : 3296800;
+    return age === 'under3' ? 2742200 : 3604800;
+  }
+
+  function calculate() {
+    const priceEur = Math.max(0, parseFloat(document.getElementById('price').value) || 0);
+    const eurRate = Math.max(1, parseFloat(document.getElementById('eurRate').value) || 100);
+    const volume = Math.max(0, parseInt(document.getElementById('volume').value, 10) || 0);
+    const age = document.getElementById('age').value;
+    const fuel = document.getElementById('fuel').value;
+    const importer = document.getElementById('importer').value;
+
+    const priceRub = priceEur * eurRate;
+    const { dutyEur, note } = getDutyEur(priceEur, volume, age, fuel);
+    const dutyRub = dutyEur * eurRate;
+    const feeRub = getCustomsFeeRub(priceRub);
+    const utilRub = getUtilFeeRub(volume, age, fuel, importer);
+
+    const totalRub = dutyRub + feeRub + utilRub;
+    const totalWithCarRub = priceRub + totalRub;
+
+    document.getElementById('result').textContent =
+      Math.round(totalRub).toLocaleString('ru-RU') + ' ₽';
+
+    document.getElementById('result-extra').innerHTML =
+      `Пошлина (${note}): <strong>${Math.round(dutyRub).toLocaleString('ru-RU')} ₽</strong> ` +
+      `(${Math.round(dutyEur).toLocaleString('ru-RU')} €)<br>` +
+      `Таможенный сбор: <strong>${feeRub.toLocaleString('ru-RU')} ₽</strong> · ` +
+      `Утильсбор: <strong>${Math.round(utilRub).toLocaleString('ru-RU')} ₽</strong><br>` +
+      `Авто + растаможка: <strong>${Math.round(totalWithCarRub).toLocaleString('ru-RU')} ₽</strong>`;
+  }
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' (' + extra + ')' : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+
+  calculate();
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/customs.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

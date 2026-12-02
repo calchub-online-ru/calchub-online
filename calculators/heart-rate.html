@@ -1,0 +1,130 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор пульсовых зон — CalcHub</title>
+  <meta name="description" content="Зоны пульса для тренировок по возрасту">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>❤️ Калькулятор пульсовых зон</h1>
+      <p class="calc-subtitle">Зоны пульса для тренировок по возрасту</p>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="age">Возраст (лет)</label>
+          <input type="number" id="age" value="30" min="10" max="100" step="1" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="restingHr">Пульс в покое (уд/мин, опц.)</label>
+          <input type="number" id="restingHr" value="65" min="0" max="140" step="1" oninput="calculate()">
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="formula">Формула максимального пульса</label>
+        <select id="formula" onchange="calculate()">
+          <option value="tanaka" selected>Танака (208 − 0,7 × возраст — точнее)</option>
+          <option value="fox">Классическая (220 − возраст)</option>
+        </select>
+      </div>
+      <div class="result-block">
+        <div class="result-label">Максимальная ЧСС и тренировочные зоны</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>Максимальный пульс определяется по формуле Танака (<code>208 − 0,7 × возраст</code>) или классической формуле (<code>220 − возраст</code>). Если указан пульс в покое, зоны рассчитываются по более точному <strong>методу Карвонена</strong>: <code>ЧСС_цел = ЧСС_покоя + (ЧСС_макс − ЧСС_покоя) × %</code>; если поле пустое или равно 0 — как прямой процент от максимальной ЧСС.</p>
+    </div>
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Для развития выносливости и сжигания жира оптимальна 2–3 зона (60–80%): вы можете спокойно разговаривать во время бега или езды на велосипеде, не задыхаясь.
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  const ZONES = [
+    { name: 'Зона 1 (Разминка)', min: 0.50, max: 0.60 },
+    { name: 'Зона 2 (Жиросжигание)', min: 0.60, max: 0.70 },
+    { name: 'Зона 3 (Аэробная)', min: 0.70, max: 0.80 },
+    { name: 'Зона 4 (Анаэробная)', min: 0.80, max: 0.90 },
+    { name: 'Зона 5 (Максимальная)', min: 0.90, max: 1.00 }
+  ];
+
+  function calculate() {
+    const age = parseFloat(document.getElementById('age').value) || 0;
+    const restingHr = parseFloat(document.getElementById('restingHr').value) || 0;
+    const formula = document.getElementById('formula').value;
+
+    const resultEl = document.getElementById('result');
+    const extraEl = document.getElementById('result-extra');
+
+    if (age <= 0 || age > 120) {
+      resultEl.textContent = '—';
+      extraEl.textContent = 'Введите корректный возраст';
+      return;
+    }
+
+    const hrMax = formula === 'tanaka' ? Math.round(208 - 0.7 * age) : Math.round(220 - age);
+    const useKarvonen = restingHr > 0 && restingHr < hrMax;
+
+    const calcHr = (pct) => useKarvonen
+      ? Math.round(restingHr + (hrMax - restingHr) * pct)
+      : Math.round(hrMax * pct);
+
+    resultEl.textContent = `Макс. ЧСС: ${hrMax} уд/мин`;
+    const lines = ZONES.map(z => `${z.name}: ${calcHr(z.min)}–${calcHr(z.max)} уд/мин`);
+    const methodLabel = useKarvonen ? 'Метод Карвонена' : 'От макс. ЧСС';
+    extraEl.innerHTML = `<div style="margin-bottom:6px;font-weight:600;">${methodLabel}</div>` + lines.join('<br>');
+  }
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').innerText;
+    const text = extra ? result + '\n' + extra : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+
+  calculate();
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/heart-rate.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

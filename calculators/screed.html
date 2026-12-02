@@ -1,0 +1,161 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор стяжки пола — CalcHub</title>
+  <meta name="description" content="Расход материалов для цементной стяжки">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>🏗️ Калькулятор стяжки пола</h1>
+      <p class="calc-subtitle">Расход материалов для цементной стяжки</p>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="area">Площадь пола (м²)</label>
+          <input type="number" id="area" value="20" min="0" step="0.1" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="thickness">Толщина слоя (см)</label>
+          <input type="number" id="thickness" value="5" min="0" step="0.5" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="mix-type">Тип раствора</label>
+          <select id="mix-type" onchange="calculate()">
+            <option value="m300">Готовая сухая смесь (Пескобетон М300)</option>
+            <option value="cps13">Цемент + песок (пропорция 1:3)</option>
+            <option value="cps14">Цемент + песок (пропорция 1:4)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="bag-weight">Вес мешка (кг)</label>
+          <select id="bag-weight" onchange="calculate()">
+            <option value="25">25 кг</option>
+            <option value="40" selected>40 кг</option>
+            <option value="50">50 кг</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="result-block">
+        <div class="result-label">Результат</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>Объём стяжки вычисляется как <code>V = Площадь × (Толщина / 100)</code> в м³. Для готового пескобетона М300 средний расход составляет <code>20 кг/м²</code> на каждый 1 см толщины (2000 кг/м³). Для самомесной цементно-песчаной смеси 1:3 берётся ~450 кг цемента и ~1350 кг песка на 1 м³ раствора, для 1:4 — ~360 кг цемента и ~1440 кг песка на 1 м³.</p>
+    </div>
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        При толщине стяжки от 4 см рекомендуется использовать армирующую сетку или фиброволокно и демпферную ленту по периметру стен.
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  function pluralize(n, forms) {
+    const abs = Math.abs(n) % 100;
+    const n1 = abs % 10;
+    if (abs > 10 && abs < 20) return forms[2];
+    if (n1 > 1 && n1 < 5) return forms[1];
+    if (n1 === 1) return forms[0];
+    return forms[2];
+  }
+
+  function getNum(id) {
+    const v = parseFloat(document.getElementById(id).value);
+    return isNaN(v) || v < 0 ? 0 : v;
+  }
+
+  function calculate() {
+    const area = getNum('area');
+    const thicknessCm = getNum('thickness');
+    const mixType = document.getElementById('mix-type').value;
+    const bagWeight = parseFloat(document.getElementById('bag-weight').value) || 40;
+
+    if (area <= 0 || thicknessCm <= 0) {
+      document.getElementById('result').textContent = '—';
+      document.getElementById('result-extra').textContent = 'Введите положительную площадь пола и толщину слоя';
+      return;
+    }
+
+    const volumeM3 = area * (thicknessCm / 100);
+
+    if (mixType === 'm300') {
+      const totalKg = area * thicknessCm * 20;
+      const bags = Math.ceil(totalKg / bagWeight);
+      const waterLiters = Math.round(totalKg * 0.16);
+      document.getElementById('result').textContent =
+        `${bags.toLocaleString('ru-RU')} ${pluralize(bags, ['мешок', 'мешка', 'мешков'])} по ${bagWeight} кг`;
+      document.getElementById('result-extra').textContent =
+        `Объём стяжки: ${volumeM3.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} м³ · Смеси: ${totalKg.toLocaleString('ru-RU', { maximumFractionDigits: 0 })} кг · Воды: ~${waterLiters.toLocaleString('ru-RU')} л`;
+    } else {
+      const cementPerM3 = mixType === 'cps13' ? 450 : 360;
+      const sandPerM3 = mixType === 'cps13' ? 1350 : 1440;
+      const cementKg = volumeM3 * cementPerM3;
+      const sandKg = volumeM3 * sandPerM3;
+      const sandM3 = sandKg / 1500;
+      const cementBags = Math.ceil(cementKg / bagWeight);
+      const waterLiters = Math.round(volumeM3 * 200);
+
+      document.getElementById('result').textContent =
+        `${cementBags.toLocaleString('ru-RU')} ${pluralize(cementBags, ['мешок', 'мешка', 'мешков'])} цемента по ${bagWeight} кг`;
+      document.getElementById('result-extra').textContent =
+        `Объём: ${volumeM3.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} м³ · Цемент: ${cementKg.toLocaleString('ru-RU', { maximumFractionDigits: 0 })} кг · Песок: ${sandKg.toLocaleString('ru-RU', { maximumFractionDigits: 0 })} кг (~${sandM3.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} м³) · Вода: ~${waterLiters.toLocaleString('ru-RU')} л`;
+    }
+  }
+
+  calculate();
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' (' + extra + ')' : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/screed.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

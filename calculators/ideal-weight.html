@@ -1,0 +1,136 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор идеального веса — CalcHub</title>
+  <meta name="description" content="Идеальный вес по росту, возрасту и полу">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>🎯 Калькулятор идеального веса</h1>
+      <p class="calc-subtitle">Идеальный вес по росту, возрасту и полу</p>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="gender">Пол</label>
+          <select id="gender" onchange="calculate()">
+            <option value="male" selected>Мужской</option>
+            <option value="female">Женский</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="age">Возраст (лет)</label>
+          <input type="number" id="age" value="30" min="14" max="120" step="1" oninput="calculate()">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="height">Рост (см)</label>
+          <input type="number" id="height" value="175" min="100" max="250" step="1" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="frame">Телосложение</label>
+          <select id="frame" onchange="calculate()">
+            <option value="0.9">Астеническое (тонкокостное)</option>
+            <option value="1" selected>Нормостеническое (среднее)</option>
+            <option value="1.1">Гиперстеническое (ширококостное)</option>
+          </select>
+        </div>
+      </div>
+      <div class="result-block">
+        <div class="result-label">Ориентировочный идеальный вес</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>Итоговое значение — среднее по трём признанным медицинским формулам: <strong>формула Креффа</strong> <code>(рост − 100 + возраст / 10) × 0,9 × k</code> (учитывает возраст и тип кости), <strong>формула Девина</strong> (учитывает пол и рост в дюймах) и <strong>формула Лоренца</strong> <code>(рост − 100) − (рост − 150) / (4 для м / 2 для ж)</code>.</p>
+    </div>
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Идеальный вес — это ориентир, а не строгий стандарт. Сравните его со своим текущим индексом массы тела для полной картины.
+        <br>
+        <a href="bmi.html" class="widget-cta">Проверить свой ИМТ →</a>
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  function fmt1(num) {
+    return num.toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  }
+
+  function calculate() {
+    const gender = document.getElementById('gender').value;
+    const age = parseFloat(document.getElementById('age').value) || 0;
+    const height = parseFloat(document.getElementById('height').value) || 0;
+    const frameK = parseFloat(document.getElementById('frame').value) || 1;
+
+    const resultEl = document.getElementById('result');
+    const extraEl = document.getElementById('result-extra');
+
+    if (height <= 0 || age <= 0) {
+      resultEl.textContent = '—';
+      extraEl.textContent = 'Введите корректные рост и возраст';
+      return;
+    }
+
+    const kreff = (height - 100 + age / 10) * 0.9 * frameK;
+    const inchesOver60 = height / 2.54 - 60;
+    const devine = (gender === 'male' ? 50 : 45.5) + 2.3 * inchesOver60;
+    const lorentz = (height - 100) - (height - 150) / (gender === 'male' ? 4 : 2);
+    const avg = (kreff + devine + lorentz) / 3;
+
+    resultEl.textContent = fmt1(avg) + ' кг';
+    extraEl.textContent = `По Креффу: ${fmt1(kreff)} кг · По Девину: ${fmt1(devine)} кг · По Лоренцу: ${fmt1(lorentz)} кг`;
+  }
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' ' + extra : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+
+  calculate();
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/ideal-weight.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

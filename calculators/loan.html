@@ -1,0 +1,170 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Кредитный калькулятор — CalcHub</title>
+  <meta name="description" content="Рассчитайте ежемесячный платёж, переплату и график погашения кредита">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>💰 Кредитный калькулятор</h1>
+      <p class="calc-subtitle">Рассчитайте ежемесячный платёж, переплату и график погашения кредита</p>
+
+      <div class="form-group">
+        <label for="amount">Сумма кредита (₽)</label>
+        <input type="number" id="amount" value="500000" min="0" step="10000" placeholder="Например: 500000" oninput="calculate()">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="term">Срок кредита</label>
+          <input type="number" id="term" value="24" min="1" step="1" placeholder="24" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="term-unit">Единица срока</label>
+          <select id="term-unit" onchange="calculate()">
+            <option value="months" selected>Месяцев</option>
+            <option value="years">Лет</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="rate">Процентная ставка (% годовых)</label>
+          <input type="number" id="rate" value="18" min="0" step="0.1" placeholder="18" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="payment-type">Тип платежей</label>
+          <select id="payment-type" onchange="calculate()">
+            <option value="annuity" selected>Аннуитетный</option>
+            <option value="diff">Дифференцированный</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="result-block">
+        <div class="result-label">Ежемесячный платёж</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>
+        Для аннуитетного кредита ежемесячный платёж остаётся одинаковым на весь срок и вычисляется по формуле:
+        <code>A = S × (r × (1 + r)^n) / ((1 + r)^n - 1)</code>, где <code>S</code> — сумма кредита,
+        <code>r</code> — месячная процентная ставка (годовая ставка / 12 / 100), <code>n</code> — количество месяцев.
+        При дифференцированной схеме тело долга погашается равными долями <code>S / n</code>, а проценты начисляются на остаток задолженности, поэтому платёж постепенно снижается к концу срока.
+      </p>
+    </div>
+
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Комфортная долговая нагрузка не должна превышать 30–35% вашего чистого ежемесячного дохода. Проверьте, какую часть бюджета займёт платёж, с помощью <a href="salary.html">калькулятора зарплаты</a>.
+      </div>
+    </div>
+
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  function fmt(num) {
+    return num.toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  }
+
+  function calculate() {
+    const amount = Math.max(0, parseFloat(document.getElementById('amount').value) || 0);
+    const termRaw = Math.max(0, parseInt(document.getElementById('term').value, 10) || 0);
+    const unit = document.getElementById('term-unit').value;
+    const annualRate = Math.max(0, parseFloat(document.getElementById('rate').value) || 0);
+    const type = document.getElementById('payment-type').value;
+
+    const months = unit === 'years' ? termRaw * 12 : termRaw;
+    const resultEl = document.getElementById('result');
+    const extraEl = document.getElementById('result-extra');
+
+    if (amount <= 0 || months <= 0) {
+      resultEl.textContent = '—';
+      extraEl.textContent = 'Введите сумму и срок кредита';
+      return;
+    }
+
+    const monthlyRate = annualRate / 100 / 12;
+
+    if (type === 'annuity') {
+      let monthlyPayment;
+      if (monthlyRate === 0) {
+        monthlyPayment = amount / months;
+      } else {
+        const factor = Math.pow(1 + monthlyRate, months);
+        monthlyPayment = amount * (monthlyRate * factor) / (factor - 1);
+      }
+      const totalPayment = monthlyPayment * months;
+      const overpayment = totalPayment - amount;
+
+      resultEl.textContent = fmt(monthlyPayment) + ' ₽';
+      extraEl.textContent =
+        'Переплата: ' + fmt(overpayment) + ' ₽ | Всего выплат: ' + fmt(totalPayment) + ' ₽';
+    } else {
+      const principalPart = amount / months;
+      const firstPayment = principalPart + amount * monthlyRate;
+      const lastPayment = principalPart + principalPart * monthlyRate;
+      const totalInterest = amount * monthlyRate * ((months + 1) / 2);
+      const totalPayment = amount + totalInterest;
+
+      resultEl.textContent = fmt(firstPayment) + ' → ' + fmt(lastPayment) + ' ₽';
+      extraEl.textContent =
+        'Первый платёж: ' + fmt(firstPayment) + ' ₽ | Последний: ' + fmt(lastPayment) + ' ₽ | Переплата: ' + fmt(totalInterest) + ' ₽ | Всего выплат: ' + fmt(totalPayment) + ' ₽';
+    }
+  }
+
+  calculate();
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' ' + extra : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/loan.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

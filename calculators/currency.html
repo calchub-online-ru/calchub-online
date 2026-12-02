@@ -1,0 +1,175 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Конвертер валют — CalcHub</title>
+  <meta name="description" content="Перевод между основными мировыми валютами">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>💱 Конвертер валют</h1>
+      <p class="calc-subtitle">Перевод между основными мировыми валютами</p>
+
+      <div class="form-group">
+        <label for="amount">Сумма</label>
+        <input type="number" id="amount" value="100" min="0" step="any" oninput="calculate()">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="from">Из валюты</label>
+          <select id="from" onchange="calculate()">
+            <option value="USD" selected>USD — Доллар США ($)</option>
+            <option value="EUR">EUR — Евро (€)</option>
+            <option value="RUB">RUB — Российский рубль (₽)</option>
+            <option value="CNY">CNY — Китайский юань (¥)</option>
+            <option value="GBP">GBP — Фунт стерлингов (£)</option>
+            <option value="KZT">KZT — Казахстанский тенге (₸)</option>
+            <option value="BYN">BYN — Белорусский рубль</option>
+            <option value="TRY">TRY — Турецкая лира (₺)</option>
+            <option value="AED">AED — Дирхам ОАЭ</option>
+            <option value="CHF">CHF — Швейцарский франк</option>
+            <option value="JPY">JPY — Японская иена (¥)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="to">В валюту</label>
+          <select id="to" onchange="calculate()">
+            <option value="RUB" selected>RUB — Российский рубль (₽)</option>
+            <option value="USD">USD — Доллар США ($)</option>
+            <option value="EUR">EUR — Евро (€)</option>
+            <option value="CNY">CNY — Китайский юань (¥)</option>
+            <option value="GBP">GBP — Фунт стерлингов (£)</option>
+            <option value="KZT">KZT — Казахстанский тенге (₸)</option>
+            <option value="BYN">BYN — Белорусский рубль</option>
+            <option value="TRY">TRY — Турецкая лира (₺)</option>
+            <option value="AED">AED — Дирхам ОАЭ</option>
+            <option value="CHF">CHF — Швейцарский франк</option>
+            <option value="JPY">JPY — Японская иена (¥)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="text-center mb-md">
+        <button type="button" class="btn btn-secondary" onclick="swapCurrencies()">⇄ Поменять местами</button>
+      </div>
+
+      <div class="result-block">
+        <div class="result-label">Результат</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>
+        Конвертация выполняется через базовую валюту USD по кросс-курсу: <code>Сумма_целевая = Сумма × (Курс_USD_исходной / Курс_USD_целевой)</code>. В калькулятор встроены ориентировочные справочные курсы (используются для быстрой оценки без доступа к бирже).
+      </p>
+    </div>
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Перед обменом крупной суммы сравните курс ЦБ с курсом покупки/продажи в банке — спред обменников может составлять от 1% до 5%.
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  // Стоимость 1 единицы валюты в USD (справочные базовые курсы)
+  const USD_RATES = {
+    USD: 1.0,
+    EUR: 1.08,
+    RUB: 0.0108,
+    CNY: 0.138,
+    GBP: 1.27,
+    KZT: 0.00205,
+    BYN: 0.305,
+    TRY: 0.029,
+    AED: 0.2723,
+    CHF: 1.13,
+    JPY: 0.0065
+  };
+
+  const SYMBOLS = {
+    USD: '$', EUR: '€', RUB: '₽', CNY: '¥', GBP: '£',
+    KZT: '₸', BYN: 'BYN', TRY: '₺', AED: 'AED', CHF: 'CHF', JPY: '¥'
+  };
+
+  function fmt(num) {
+    return Number(num).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function fmtRate(num) {
+    return Number(num).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  }
+
+  function swapCurrencies() {
+    const fromEl = document.getElementById('from');
+    const toEl = document.getElementById('to');
+    const tmp = fromEl.value;
+    fromEl.value = toEl.value;
+    toEl.value = tmp;
+    calculate();
+  }
+
+  function calculate() {
+    const amount = Math.max(0, parseFloat(document.getElementById('amount').value) || 0);
+    const from = document.getElementById('from').value;
+    const to = document.getElementById('to').value;
+
+    const rate = USD_RATES[from] / USD_RATES[to];
+    const result = amount * rate;
+
+    document.getElementById('result').textContent = `${fmt(result)} ${SYMBOLS[to] || to}`;
+    document.getElementById('result-extra').textContent =
+      `Ориентировочный курс: 1 ${from} = ${fmtRate(rate)} ${to} | 1 ${to} = ${fmtRate(1 / rate)} ${from}`;
+  }
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' ' + extra : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+
+  calculate();
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/currency.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

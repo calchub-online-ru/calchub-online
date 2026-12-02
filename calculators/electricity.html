@@ -1,0 +1,140 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор электроэнергии — CalcHub</title>
+  <meta name="description" content="Расход и стоимость электроэнергии прибора">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>⚡ Калькулятор электроэнергии</h1>
+      <p class="calc-subtitle">Расход и стоимость электроэнергии прибора</p>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="power">Мощность прибора</label>
+          <input type="number" id="power" value="1500" min="0" step="any" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="power-unit">Единица мощности</label>
+          <select id="power-unit" onchange="calculate()">
+            <option value="w" selected>Ватт (Вт)</option>
+            <option value="kw">Киловатт (кВт)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="hours">Работа в сутки (часов)</label>
+          <input type="number" id="hours" value="4" min="0" max="24" step="0.5" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="days">Дней в месяце</label>
+          <input type="number" id="days" value="30" min="1" max="31" step="1" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="tariff">Тариф за 1 кВт·ч (₽)</label>
+        <input type="number" id="tariff" value="5.5" min="0" step="0.01" oninput="calculate()">
+      </div>
+
+      <div class="result-block">
+        <div class="result-label">Стоимость в месяц</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>
+        Потребление электроэнергии рассчитывается в киловатт-часах: <code>E = (P / 1000) × t × d</code>, где <code>P</code> — мощность прибора в ваттах, <code>t</code> — время работы в день (в часах), <code>d</code> — количество дней. Итоговая стоимость за период равна произведению расхода энергии на тариф: <code>Стоимость = E × Тариф</code>.
+      </p>
+    </div>
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Приборы с классом энергоэффективности <b>A++</b> и <b>A+++</b> потребляют на 30–50% меньше энергии. Использование светодиодных ламп вместо ламп накаливания снижает расход освещения до 8 раз.
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  function fmtMoney(num) {
+    return Number(num).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function fmtNum(num) {
+    return Number(num).toLocaleString('ru-RU', { maximumFractionDigits: 2 });
+  }
+
+  function calculate() {
+    const rawPower = Math.max(0, parseFloat(document.getElementById('power').value) || 0);
+    const unit = document.getElementById('power-unit').value;
+    const kw = unit === 'kw' ? rawPower : rawPower / 1000;
+    const hours = Math.min(24, Math.max(0, parseFloat(document.getElementById('hours').value) || 0));
+    const days = Math.max(0, parseFloat(document.getElementById('days').value) || 0);
+    const tariff = Math.max(0, parseFloat(document.getElementById('tariff').value) || 0);
+
+    const kwhDay = kw * hours;
+    const kwhMonth = kwhDay * days;
+    const kwhYear = kwhDay * 365;
+
+    const costDay = kwhDay * tariff;
+    const costMonth = kwhMonth * tariff;
+    const costYear = kwhYear * tariff;
+
+    document.getElementById('result').textContent = `${fmtMoney(costMonth)} ₽`;
+    document.getElementById('result-extra').textContent =
+      `Расход: ${fmtNum(kwhMonth)} кВт·ч/мес | В день: ${fmtMoney(costDay)} ₽ (${fmtNum(kwhDay)} кВт·ч) | За год: ${fmtMoney(costYear)} ₽`;
+  }
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' ' + extra : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+
+  calculate();
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/electricity.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

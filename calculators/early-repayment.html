@@ -1,0 +1,172 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Досрочное погашение кредита — CalcHub</title>
+  <meta name="description" content="Экономия при досрочном погашении кредита">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>⚡ Досрочное погашение кредита</h1>
+      <p class="calc-subtitle">Экономия при досрочном погашении кредита</p>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="balance">Остаток долга (₽)</label>
+          <input type="number" id="balance" value="1000000" min="0" step="10000" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="rate">Ставка (% годовых)</label>
+          <input type="number" id="rate" value="16" min="0" max="200" step="0.1" oninput="calculate()">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="term">Оставшийся срок (мес.)</label>
+          <input type="number" id="term" value="36" min="1" max="600" step="1" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="earlyAmount">Досрочный платёж (₽)</label>
+          <input type="number" id="earlyAmount" value="200000" min="0" step="5000" oninput="calculate()">
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="earlyType">Вариант досрочного погашения</label>
+        <select id="earlyType" onchange="calculate()">
+          <option value="reduceTerm" selected>Уменьшить срок кредита</option>
+          <option value="reducePayment">Уменьшить ежемесячный платёж</option>
+        </select>
+      </div>
+      <div class="result-block">
+        <div class="result-label">Экономия на процентах</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>Калькулятор сравнивает общую переплату по текущему аннуитетному графику с переплатой после единовременного внесения досрочной суммы в тело долга. При выборе <strong>уменьшения срока</strong> ежемесячный платёж остаётся прежним, но долг гасится быстрее — этот вариант обычно даёт максимальную экономию на процентах. При <strong>уменьшении платежа</strong> срок сохраняется, а ежемесячная нагрузка на бюджет снижается.</p>
+    </div>
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Совет: если комфортно платить прежний платёж, выбирайте сокращение срока — так экономия на процентах будет заметно выше. Хотите оценить полную переплату по кредиту?
+        <br>
+        <a href="overpayment.html" class="widget-cta">Открыть калькулятор переплаты →</a>
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  function fmt(num) {
+    return Math.round(num).toLocaleString('ru-RU');
+  }
+
+  function calcAnnuityPayment(principal, monthlyRate, months) {
+    if (months <= 0) return 0;
+    if (monthlyRate === 0) return principal / months;
+    const f = Math.pow(1 + monthlyRate, months);
+    return principal * (monthlyRate * f) / (f - 1);
+  }
+
+  function calculate() {
+    const balance = parseFloat(document.getElementById('balance').value) || 0;
+    const rate = parseFloat(document.getElementById('rate').value) || 0;
+    const term = parseInt(document.getElementById('term').value, 10) || 0;
+    const earlyAmount = parseFloat(document.getElementById('earlyAmount').value) || 0;
+    const earlyType = document.getElementById('earlyType').value;
+
+    const resultEl = document.getElementById('result');
+    const extraEl = document.getElementById('result-extra');
+
+    if (balance <= 0 || term <= 0) {
+      resultEl.textContent = '—';
+      extraEl.textContent = 'Укажите остаток долга и срок больше нуля';
+      return;
+    }
+
+    const r = rate / 100 / 12;
+    const pmtOld = calcAnnuityPayment(balance, r, term);
+    const oldInterest = Math.max(0, pmtOld * term - balance);
+    const appliedEarly = Math.min(earlyAmount, balance);
+    const newBalance = Math.max(0, balance - appliedEarly);
+
+    if (newBalance <= 0.01) {
+      resultEl.textContent = fmt(oldInterest) + ' ₽';
+      extraEl.textContent = `Полное закрытие кредита! Вы экономите все будущие проценты и ${term} мес. выплат`;
+      return;
+    }
+
+    if (earlyType === 'reducePayment') {
+      const pmtNew = calcAnnuityPayment(newBalance, r, term);
+      const newInterest = Math.max(0, pmtNew * term - newBalance);
+      const saved = Math.max(0, oldInterest - newInterest);
+      const pmtDrop = Math.max(0, pmtOld - pmtNew);
+      resultEl.textContent = fmt(saved) + ' ₽';
+      extraEl.textContent = `Новый платёж: ${fmt(pmtNew)} ₽/мес (было ${fmt(pmtOld)} ₽, ниже на ${fmt(pmtDrop)} ₽) · Срок: ${term} мес.`;
+    } else {
+      let bal = newBalance;
+      let newMonths = 0;
+      let totalPaidNew = 0;
+      while (bal > 0.01 && newMonths < 1200) {
+        const interest = bal * r;
+        const pay = Math.min(pmtOld, bal + interest);
+        bal = bal + interest - pay;
+        totalPaidNew += pay;
+        newMonths++;
+      }
+      const newInterest = Math.max(0, totalPaidNew - newBalance);
+      const saved = Math.max(0, oldInterest - newInterest);
+      const savedMonths = Math.max(0, term - newMonths);
+      resultEl.textContent = fmt(saved) + ' ₽';
+      extraEl.textContent = `Срок сократится на ${savedMonths} мес. (новый срок: ${newMonths} мес.) · Платёж прежний: ${fmt(pmtOld)} ₽/мес`;
+    }
+  }
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' ' + extra : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+
+  calculate();
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/early-repayment.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>

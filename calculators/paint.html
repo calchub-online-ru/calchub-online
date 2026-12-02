@@ -1,0 +1,168 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор краски — CalcHub</title>
+  <meta name="description" content="Расход краски на стены и потолок">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="site-logo">
+        <span class="logo-icon">CH</span> CalcHub
+      </a>
+      <nav class="header-nav">
+        <a href="../index.html">Все калькуляторы</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <a href="../index.html" class="back-link">← Все калькуляторы</a>
+    <div class="calc-card">
+      <h1>🖌️ Калькулятор краски</h1>
+      <p class="calc-subtitle">Расход краски на стены и потолок</p>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="length">Длина комнаты (м)</label>
+          <input type="number" id="length" value="5" min="0" step="0.1" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="width">Ширина комнаты (м)</label>
+          <input type="number" id="width" value="4" min="0" step="0.1" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="height">Высота стен (м)</label>
+          <input type="number" id="height" value="2.7" min="0" step="0.05" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="surface">Поверхность окрашивания</label>
+          <select id="surface" onchange="calculate()">
+            <option value="walls" selected>Только стены</option>
+            <option value="ceiling">Только потолок</option>
+            <option value="both">Стены и потолок</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="openings">Площадь окон и дверей (м²)</label>
+          <input type="number" id="openings" value="3.5" min="0" step="0.1" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="layers">Количество слоёв</label>
+          <select id="layers" onchange="calculate()">
+            <option value="1">1 слой</option>
+            <option value="2" selected>2 слоя (рекомендуется)</option>
+            <option value="3">3 слоя</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="consumption">Расход на 1 слой (л/м²)</label>
+          <input type="number" id="consumption" value="0.12" min="0.01" step="0.01" oninput="calculate()">
+        </div>
+        <div class="form-group">
+          <label for="reserve">Запас (%)</label>
+          <input type="number" id="reserve" value="10" min="0" step="1" oninput="calculate()">
+        </div>
+      </div>
+
+      <div class="result-block">
+        <div class="result-label">Результат</div>
+        <div class="result-value" id="result">—</div>
+        <div class="result-extra" id="result-extra"></div>
+      </div>
+      <div class="text-center">
+        <button class="btn btn-copy" id="copy-btn" onclick="copyResult()">📋 Скопировать результат</button>
+      </div>
+    </div>
+    <div class="formula-description">
+      <h2>Как считает калькулятор</h2>
+      <p>Площадь стен рассчитывается по формуле <code>S_стен = 2 × (L + W) × H − S_проёмов</code>, площадь потолка — <code>S_потолка = L × W</code>. Итоговый объём краски вычисляется как <code>V = S_окр × Слои × Расход × (1 + Запас / 100)</code>. Для большинства интерьерных водно-дисперсионных красок расход составляет 0,10–0,14 л/м² на один слой.</p>
+    </div>
+    <div class="widget-recommendation">
+      <div class="widget-title">Полезный рекомендательный виджет</div>
+      <div class="widget-content" id="widget-content">
+        Предварительное грунтование стен снижает впитываемость основания и помогает сократить реальный расход краски на 15–20%.
+      </div>
+    </div>
+    <!-- AD SLOT: Uncomment for RSY/AdSense
+    <div class="ad-slot">Рекламный блок</div>
+    -->
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      © 2026 CalcHub — Бесплатные онлайн-калькуляторы
+    </div>
+  </footer>
+  <div class="toast" id="toast">Скопировано!</div>
+  <script>
+  function getNum(id) {
+    const v = parseFloat(document.getElementById(id).value);
+    return isNaN(v) || v < 0 ? 0 : v;
+  }
+
+  function calculate() {
+    const L = getNum('length');
+    const W = getNum('width');
+    const H = getNum('height');
+    const surface = document.getElementById('surface').value;
+    const openings = getNum('openings');
+    const layers = parseInt(document.getElementById('layers').value, 10) || 1;
+    const consumption = getNum('consumption');
+    const reservePct = getNum('reserve');
+
+    if (L <= 0 || W <= 0 || (surface !== 'ceiling' && H <= 0) || consumption <= 0) {
+      document.getElementById('result').textContent = '—';
+      document.getElementById('result-extra').textContent = 'Введите корректные размеры помещения и расход краски';
+      return;
+    }
+
+    const wallsArea = Math.max(0, 2 * (L + W) * H - openings);
+    const ceilingArea = L * W;
+
+    let paintArea = 0;
+    if (surface === 'walls') paintArea = wallsArea;
+    else if (surface === 'ceiling') paintArea = ceilingArea;
+    else paintArea = wallsArea + ceilingArea;
+
+    const pureLiters = paintArea * layers * consumption;
+    const totalLiters = pureLiters * (1 + reservePct / 100);
+    const cans10L = Math.ceil(totalLiters / 10);
+
+    document.getElementById('result').textContent =
+      `${totalLiters.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} л`;
+
+    document.getElementById('result-extra').textContent =
+      `Площадь окрашивания: ${paintArea.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} м² · Без запаса: ${pureLiters.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} л · Вёдер по 10 л: ${cans10L}`;
+  }
+
+  calculate();
+
+  function copyResult() {
+    const result = document.getElementById('result').textContent;
+    const extra = document.getElementById('result-extra').textContent;
+    const text = extra ? result + ' (' + extra + ')' : result;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); btn.classList.remove('copied'); btn.textContent = '📋 Скопировать результат'; }, 2000);
+    });
+  }
+  </script>
+  <!-- Analytics: hits.sh -->
+  <img src="https://hits.sh/calchub-online-ru.github.io/calchub-online/paint.svg?style=flat-square&label=visits&color=6366f1" alt="" style="display:none" />
+</body>
+</html>
